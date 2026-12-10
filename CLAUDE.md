@@ -221,6 +221,13 @@
 - **`@EnableScheduling` 放在独立的 `SchedulingConfig` 上，不要放启动类** ——
   理由与 `@MapperScan` 留在 `MybatisPlusConfig` 完全相同：切片测试沿包向上会把启动类
   当配置类捡走，而切片不装配调度
+- **启动完成后也会补抓一次**（`NewsFetchJob#fetchOnStartup`，监听 `ApplicationReadyEvent`），
+  与 cron 那一轮复用同一个 `fetch()`：appkey 缺失时安静跳过、失败只记一条 warn。
+  它发生在 Web 服务器就绪**之后**，抓取的 5s/10s 超时不会拖慢启动。
+  代价是每次启动多一次第三方请求（写入仍按当天去重，不会多行），配额紧张时可用
+  `workbench.news.fetch-on-startup=false` 关掉；**测试环境已默认关掉**
+  （`src/test/resources/application.properties`），否则 `@SpringBootTest` 会拿着
+  `JUHE_NEWS_KEY` 真去调付费接口
 - **未配置 `JUHE_NEWS_KEY` 不影响启动**，只是每轮抓取记一条 DEBUG 然后跳过。
   这与 `JWT_SECRET` 缺了就启动失败**刻意相反**，看着像前后矛盾，其实各有理由：
   JWT 密钥没有安全默认值可取（猜得出的密钥等于没有认证），而新闻源没配就是没配，
