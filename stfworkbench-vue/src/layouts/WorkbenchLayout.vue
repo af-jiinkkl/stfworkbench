@@ -76,8 +76,8 @@ async function handleLogout(): Promise<void> {
   <div class="layout">
     <aside class="sidebar">
       <div class="brand">
-        <span class="brand-mark">S</span>
-        <span class="brand-name">stfworkbench</span>
+        <span class="wb-brand-mark">S</span>
+        <span class="wb-brand-name">stfworkbench</span>
       </div>
 
       <nav class="nav">
@@ -135,34 +135,21 @@ async function handleLogout(): Promise<void> {
   flex-direction: column;
   flex-shrink: 0;
   width: var(--wb-sidebar-width);
-  background-color: var(--wb-surface);
+  /* 玻璃外壳：整站只有侧栏、页头、弹窗、浮层做 blur */
+  background-color: var(--wb-glass);
   border-right: 1px solid var(--wb-border);
+  -webkit-backdrop-filter: var(--wb-blur);
+  backdrop-filter: var(--wb-blur);
 }
 
 .brand {
   display: flex;
-  gap: 10px;
+  gap: var(--wb-space-3);
   align-items: center;
-  padding: 24px 20px 22px;
+  padding: var(--wb-space-7) var(--wb-space-6) var(--wb-space-7);
 }
 
-.brand-mark {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  font-size: var(--wb-text-sm);
-  font-weight: 600;
-  color: #fff;
-  background-color: var(--wb-primary);
-  border-radius: var(--wb-radius-sm);
-}
-
-.brand-name {
-  font-size: var(--wb-text-lg);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
+/* 品牌标的样式在 styles/index.css 的 .wb-brand-mark（登录页共用一份） */
 
 .nav {
   flex: 1;
@@ -174,17 +161,19 @@ async function handleLogout(): Promise<void> {
   display: flex;
   gap: 12px;
   align-items: center;
+  min-height: 44px;
   padding: 10px 12px;
   font-size: var(--wb-text-base);
   color: var(--wb-text-secondary);
   border-radius: var(--wb-radius);
-  transition: background-color 0.12s ease, color 0.12s ease;
+  transition: background-color var(--wb-duration) var(--wb-ease),
+    color var(--wb-duration) var(--wb-ease);
 }
 
 /* 图标**故意**不走字号阶：图标要比相邻文字大一两像素才显得平衡，
    跟正文同号会看着发虚。所以这里是个独立的数值，不是漏改。 */
 .nav-icon {
-  font-size: 18px;
+  font-size: 19px;
   color: var(--wb-text-muted);
 }
 
@@ -193,15 +182,15 @@ a.nav-item:hover {
   background-color: var(--wb-surface-hover);
 }
 
-/* 当前页：浅灰底 + 深色文字 + 图标同色，不用彩色高亮 */
+/* 当前页：蓝色 tint 胶囊，图标与文字同为蓝色（iOS 侧栏的选中态） */
 .nav-item.is-active {
   font-weight: 500;
-  color: var(--wb-text);
+  color: var(--wb-primary-text);
   background-color: var(--wb-primary-soft);
 }
 
 .nav-item.is-active .nav-icon {
-  color: var(--wb-text);
+  color: var(--wb-primary-text);
 }
 
 /* 规划中的模块曾经在这里，样式是 .nav-item.is-disabled（不可点、不响应悬停）。
@@ -212,16 +201,16 @@ a.nav-item:hover {
 /* ---------- 侧边栏底部 ---------- */
 .sidebar-footer {
   display: flex;
-  gap: 8px;
+  gap: var(--wb-space-3);
   align-items: center;
   justify-content: space-between;
-  padding: 16px 18px;
-  border-top: 1px solid var(--wb-border);
+  padding: var(--wb-space-5) 18px;
+  border-top: 1px solid var(--wb-hairline);
 }
 
 .account {
   display: flex;
-  gap: 10px;
+  gap: var(--wb-space-3);
   align-items: center;
   min-width: 0;
 }
@@ -233,7 +222,8 @@ a.nav-item:hover {
   width: 32px;
   height: 32px;
   font-size: var(--wb-text-sm);
-  color: var(--wb-text-secondary);
+  font-weight: 500;
+  color: var(--wb-primary-text);
   background-color: var(--wb-primary-soft);
   border-radius: 50%;
 }
@@ -256,7 +246,8 @@ a.nav-item:hover {
   background: none;
   border: none;
   border-radius: var(--wb-radius-sm);
-  transition: color 0.12s ease, background-color 0.12s ease;
+  transition: color var(--wb-duration) var(--wb-ease),
+    background-color var(--wb-duration) var(--wb-ease);
 }
 
 .logout:hover {
@@ -275,6 +266,7 @@ a.nav-item:hover {
   flex: 1;
   min-width: 0; /* 不加的话内部超宽内容会把 flex 容器撑破 */
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 /* ============================================================
@@ -299,7 +291,7 @@ a.nav-item:hover {
     padding: 22px 0 18px;
   }
 
-  .brand-name {
+  .wb-brand-name {
     display: none;
   }
 
@@ -310,7 +302,7 @@ a.nav-item:hover {
   /* 图标栏里图标是唯一的表意元素：居中、给足触摸目标（≥40px） */
   .nav-item {
     justify-content: center;
-    min-height: 40px;
+    min-height: 44px;
     padding: 10px 0;
   }
 
@@ -344,7 +336,7 @@ a.nav-item:hover {
     align-items: center;
     justify-content: center;
     width: 40px;
-    height: 32px;
+    height: 40px;
     padding: 0;
   }
 

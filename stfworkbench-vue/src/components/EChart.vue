@@ -47,27 +47,154 @@ const chart = shallowRef<echarts.ECharts>()
 let observer: ResizeObserver | undefined
 
 /**
- * 图表里的字（坐标轴、图例、提示框）要用的字号。
+ * 图表主题。**ECharts 既不读 CSS 变量，也不会从 body 继承字号和颜色** ——
+ * 它的默认字号是写死的 12px，默认调色板是自带的那套蓝绿黄，和全站的
+ * iOS 系统色没有关系。所以每次 setOption 前都从 CSS 变量读一遍，
+ * 在组件这一处统一补上，页面不必各写一份。
  *
- * **ECharts 既不读 CSS 变量，也不会从 body 继承字号** —— 它的默认值是写死的
- * 12px（`textStyle.fontSize`）。全世界都调大了而这里不调，消费页那两张图
- * 就会是整页唯一还是 12px 的地方，紧挨着 16px 的表格显得像另一个产品。
- *
- * 所以运行时把 token 读出来用，而不是在这儿另抄一个常量 ——
- * 全站字号只有一个来源这条约定，在这里同样成立。
- * 读不到时退回 15（即 --wb-text-sm 的当前值），总比画成 12px 接近。
+ * 读不到时给一组与 tokens.css 当前值一致的兜底，总比画成 ECharts 默认色接近。
  */
-function chartFontSize(): number {
-  const raw = getComputedStyle(document.documentElement)
-    .getPropertyValue('--wb-text-sm')
-    .trim()
-  const size = Number.parseFloat(raw)
-  return Number.isFinite(size) ? size : 15
+function cssVar(name: string, fallback: string): string {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  return value || fallback
 }
 
-/** 给 option 补上默认字号。写成"默认在前"是让调用方仍能整个覆盖 textStyle */
+interface ChartTheme {
+  fontSize: number
+  fontFamily: string
+  label: string
+  muted: string
+  axis: string
+  split: string
+  surface: string
+  palette: string[]
+}
+
+/** 坐标轴文字用 xs（13px），不用 sm：15px 的轴标签在 240px 高的图里太抢 */
+function chartFontSize(): number {
+  const size = Number.parseFloat(cssVar('--wb-text-xs', '13'))
+  return Number.isFinite(size) ? size : 13
+}
+
+function readChartTheme(): ChartTheme {
+  return {
+    fontSize: chartFontSize(),
+    fontFamily: cssVar('--wb-font-family', 'sans-serif'),
+    label: cssVar('--wb-text-secondary', '#3c3c43'),
+    muted: cssVar('--wb-text-muted', '#636366'),
+    axis: cssVar('--wb-border', 'rgba(60, 60, 67, 0.18)'),
+    split: cssVar('--wb-hairline', 'rgba(60, 60, 67, 0.12)'),
+    surface: cssVar('--wb-surface-solid', '#ffffff'),
+    palette: [1, 2, 3, 4, 5, 6].map(index => cssVar(`--wb-chart-${index}`, '#007aff')),
+  }
+}
+
+/** xAxis / yAxis 可能是对象也可能是数组，两种都要能接 */
+function themeAxis(axis: unknown, theme: ChartTheme): unknown {
+  if (!axis) {
+    return axis
+  }
+  if (Array.isArray(axis)) {
+    return axis.map(item => themeAxis(item, theme))
+  }
+  const value = axis as Record<string, any>
+  return {
+    ...value,
+    axisLabel: { color: theme.muted, ...(value.axisLabel ?? {}) },
+    axisLine: {
+      ...(value.axisLine ?? {}),
+      lineStyle: { color: theme.axis, ...(value.axisLine?.lineStyle ?? {}) },
+    },
+    axisTick: { show: false, ...(value.axisTick ?? {}) },
+    splitLine: {
+      ...(value.splitLine ?? {}),
+      lineStyle: { color: theme.split, type: 'dashed', ...(value.splitLine?.lineStyle ?? {}) },
+    },
+  }
+}
+
+function themeLegend(legend: unknown, theme: ChartTheme): unknown {
+  if (!legend) {
+    return legend
+  }
+  if (Array.isArray(legend)) {
+    return legend.map(item => themeLegend(item, theme))
+  }
+  const value = legend as Record<string, any>
+  return {
+    icon: 'circle',
+    itemWidth: 8,
+    itemHeight: 8,
+    ...value,
+    textStyle: {
+      color: theme.label,
+      fontSize: theme.fontSize,
+      ...(value.textStyle ?? {}),
+    },
+  }
+}
+
+function themeTooltip(tooltip: unknown, theme: ChartTheme): unknown {
+  if (!tooltip) {
+    return tooltip
+  }
+  const value = tooltip as Record<string, any>
+  return {
+    backgroundColor: theme.surface,
+    borderColor: theme.split,
+    extraCssText: 'box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); border-radius: 10px;',
+    ...value,
+    textStyle: {
+      color: theme.label,
+      fontSize: theme.fontSize,
+      ...(value.textStyle ?? {}),
+    },
+  }
+}
+
+/** 主题默认值在前、调用方选项在后：页面仍然可以整体覆盖任何一项 */
 function withChartDefaults(option: EChartsCoreOption): EChartsCoreOption {
-  return { textStyle: { fontSize: chartFontSize() }, ...option }
+  const theme = readChartTheme()
+  const value = option as Record<string, any>
+  const themed: Record<string, any> = {
+    backgroundColor: 'transparent',
+    ...value,
+    color: value.color ?? theme.palette,
+    textStyle: {
+      fontSize: theme.fontSize,
+      fontFamily: theme.fontFamily,
+      color: theme.label,
+      ...(value.textStyle ?? {}),
+    },
+  }
+  if (value.legend !== undefined) {
+    themed.legend = themeLegend(value.legend, theme)
+  }
+  if (value.tooltip !== undefined) {
+    themed.tooltip = themeTooltip(value.tooltip, theme)
+  }
+  if (value.xAxis !== undefined) {
+    themed.xAxis = themeAxis(value.xAxis, theme)
+  }
+  if (value.yAxis !== undefined) {
+    themed.yAxis = themeAxis(value.yAxis, theme)
+  }
+  return themed as EChartsCoreOption
+}
+
+function applyOption(): void {
+  chart.value?.setOption(withChartDefaults(props.option), true)
+}
+
+/**
+ * 系统深浅色一变就重设一次。主题是在 setOption 时读的，不是 init 时，
+ * 所以不必销毁重建实例（那会闪一下）。
+ * 用 rAF 等一帧：index.html 的监听器先把 .dark 挂上，这边再读变量才读得到新值。
+ */
+let scheme: MediaQueryList | undefined
+
+function onSchemeChange(): void {
+  requestAnimationFrame(applyOption)
 }
 
 onMounted(() => {
@@ -76,27 +203,31 @@ onMounted(() => {
   }
 
   chart.value = echarts.init(el.value)
-  chart.value.setOption(withChartDefaults(props.option))
+  applyOption()
 
   // 用 ResizeObserver 而不是 window 的 resize 事件：这个容器变尺寸未必
   // 因为窗口变了 —— 侧边栏折叠、路由切换重排都会让它变窄，
   // 而那些时候 window 的 resize 根本不触发，图就停在旧宽度上
   observer = new ResizeObserver(() => chart.value?.resize())
   observer.observe(el.value)
+
+  scheme = window.matchMedia('(prefers-color-scheme: dark)')
+  scheme.addEventListener('change', onSchemeChange)
 })
 
 watch(
   () => props.option,
-  (next) => {
-    // 第二个参数 notMerge = true：这是"数据整个换了"，不是"打个小补丁"。
+  () => {
+    // notMerge = true：这是"数据整个换了"，不是"打个小补丁"。
     // 默认的合并模式在**系列数量变少**时会把消失的系列留在图上 ——
-    // 从 6 个分类筛到 2 个，饼图仍然画着 6 块，后 4 块的数字还是旧的。
-    // 这种"看到的和筛出来的对不上"很难被当成 bug 报上来
-    chart.value?.setOption(withChartDefaults(next), true)
+    // 从 6 个分类筛到 2 个，饼图仍然画着 6 块，后 4 块的数字还是旧的
+    applyOption()
   },
 )
 
 onBeforeUnmount(() => {
+  scheme?.removeEventListener('change', onSchemeChange)
+  scheme = undefined
   // 先 disconnect 再 dispose：反过来的话，dispose 触发的尺寸变化
   // 仍会回调进来，此时 chart 已经是一具空壳，resize 会抛错
   observer?.disconnect()

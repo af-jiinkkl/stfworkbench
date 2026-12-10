@@ -109,7 +109,7 @@ onMounted(load)
    styles/index.css，那里也是窄屏 padding 的唯一一处实现。此处不再重复。 */
 
 .panel {
-  padding: 12px 20px 20px;
+  padding: var(--wb-space-4) var(--wb-space-6) var(--wb-space-6);
 }
 
 .list-wrap {
@@ -124,11 +124,11 @@ onMounted(load)
 
 .news-item {
   display: flex;
-  gap: 12px;
+  gap: var(--wb-space-3);
   align-items: baseline;
-  min-height: 40px;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--wb-border);
+  min-height: 44px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--wb-hairline);
 }
 
 .news-item:last-child {
@@ -148,7 +148,7 @@ onMounted(load)
 }
 
 a.news-title:hover {
-  color: var(--wb-text-secondary);
+  color: var(--wb-primary-text);
   text-decoration: underline;
 }
 
@@ -160,14 +160,15 @@ a.news-title:hover {
 .news-meta {
   display: flex;
   flex-shrink: 0;
-  gap: 10px;
+  gap: var(--wb-space-3);
   align-items: baseline;
   font-size: var(--wb-text-xs);
+  font-variant-numeric: tabular-nums;
   color: var(--wb-text-muted);
 }
 
 .empty {
-  padding: 32px 0;
+  padding: var(--wb-space-6) 0;
   font-size: var(--wb-text-sm);
   color: var(--wb-text-muted);
 }

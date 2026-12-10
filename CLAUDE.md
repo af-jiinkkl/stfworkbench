@@ -19,7 +19,11 @@
 前端共 **7 个页面**（首页 + 六个业务模块），**这 7 页都已做窄屏（≤768px）适配**：
 侧边栏缩成 56px 图标栏、各页窄屏规则、触屏下操作按钮一律显形。
 **窄屏这一块只动了前端**，后端一行没改（链子里 course / news 两支动过后端，
-那是模块本身，与窄屏无关）。桌面端（>768px）外观保持原样。
+那是模块本身，与窄屏无关）。
+
+视觉在之后按 **iOS 26「液态玻璃」** 重做：系统蓝 `#007AFF`、跟随系统深浅色、
+玻璃只给外壳（侧栏 / 页头 / 弹窗 / 浮层），内容卡片用半透明常规材质。
+仍然**只动前端**，路由、数据流、接口一个没变。材质边界、字阶与深色约定见「前端」一节。
 
 合并进度：**链子六支已全部合回 `main`（`333183a`，PR #2）**，到此收口。
 其后只有文档收尾（PR #3、#4 两条），与链子无关。
@@ -394,10 +398,20 @@
   它带千分位，且首页和消费页都要用。这个模块**故意没有 `add()` / `sum()`**：
   汇总在后端做（见后端一节），前端把列表里的金额加起来就会多出一份可能分叉的口径
 - **字号只有一处来源：`styles/tokens.css` 的六个 `--wb-text-*`**，页面里一律
-  `var(--wb-text-*)`，不要写死 px。调大小是**整阶上移一档**（xs 13 / sm 15 /
-  base 16 / lg 18 / xl 20 / 2xl 24），不是只抬 base —— 全站的引用里 sm 和 xs
-  合起来占七成以上，只抬 base 的后果是"正文大了、紧挨着的说明没大"。
-  **lg 必须跟着 base 走**：base 涨到 16 后 lg 若留在 16，卡片标题就与正文同号
+  `var(--wb-text-*)`，不要写死 px。iOS 改版后的字阶是
+  **xs 13 / sm 15 / base 17 / lg 20 / xl 22 / 2xl 28**，对应 iOS 的
+  footnote / subhead / body / title3 / title2 / title1。调大小仍是**整阶一起动**，
+  不是只抬 base —— 全站引用里 sm 和 xs 合起来占七成以上，只抬 base 的后果是
+  "正文大了、紧挨着的说明没大"。**lg 必须跟着 base 走**：base 到 17 后 lg 若留在
+  17，卡片标题就与正文同号
+- **`--wb-text` / `--wb-text-secondary` / `--wb-text-muted` / `--wb-text-faint`
+  是四个角色，不是四个深浅可随意互换的灰**：正文、次级（≈5.9:1）、弱化说明、
+  占位与禁用。最淡那档（#8E8E93）**只给 placeholder / disabled**，拿它写正文
+  在浅色下过不了 AA
+- **`--wb-primary` 有三个角色，不要混用**：`--wb-primary` 是强调色（图标、焦点环、
+  图表、勾选填充）；`--wb-primary-text` 是链接 / 选中文字（更深，过 AA）；
+  `--wb-primary-fill` 是实心按钮与当前页底色（白字过 AA）。#007AFF 白字只有
+  4.02:1，把它铺到按钮底或分页当前页上，字就偏淡了
 - **Element Plus 的字号只有一部分读 `--el-font-size-base`**，这是本项目最容易
   漏的一处。另有一批把字号写在**组件自己的类**上或者干脆是编译时写死的字面 px，
   一个都不读变量，必须逐个写元素级覆盖（都在 `styles/index.css` 的「字号」那一小节）。
@@ -406,7 +420,7 @@
     漏掉这一条，改完字号后页面上会留下十几个仍是 14px 的下拉框，而旁边的标签和
     输入框都长大了。注意 `--el-select-input-font-size` 管的是**下拉箭头图标**，不是它
   - **`.el-input--large` 写死 14px** —— 登录 / 注册页那两个大输入框，
-    不补会出现"输入框 14px、旁边按钮 16px"
+    不补会出现"输入框 14px、旁边按钮 17px"
   - **`.el-dialog__body` 走 `--el-dialog-content-font-size:14px`**（声明在 `.el-dialog` 上）
 
   **同一个类名在 EP 的 CSS 里往往挂着好几条按上下文生效的规则**
@@ -416,20 +430,51 @@
   两次都不对）。做法是改完在浏览器里量那个元素的实际渲染字号 ——
   仓库外有 `wb-browser-tools/font-probe.mjs`，它把每个页面的字号聚成直方图，
   谁没跟着变一眼可见
-- **控件高度没有跟着字号一起抬**（`--el-component-size` 仍是 32px），这是结论不是遗漏：
-  它的消费方只有 `.el-input` / `.el-date-editor` / `.el-input-tag` 三个，而
-  `.el-button` / `.el-select__wrapper` / `.el-checkbox` / `.el-pagination` 各自把
-  32px 写死。只抬这一个变量的后果不是"控件一起变大"，而是**同一行里三种高度**
-  （备忘页搜索行 36+32、消费页筛选行 36+32+32）—— 比"略紧"难看得多，且看着像 bug
+- **想覆盖 EP 的高权重规则，权重必须按它的选择器逐字对齐**。分段控件的选中态
+  是 `.el-radio-button__original-radio:not(:disabled)+.el-radio-button__inner`
+  （0,4,0）：只写 `:checked + ...` 是 0,3,0，会被压回去，表现是**改完仍显示
+  蓝底白字**。同理，它的三个 `--el-radio-button-checked-*` 变量定义在
+  `.el-radio-button` 自己身上，写在父级 `.el-radio-group` 上不生效 ——
+  子元素的自身声明会盖掉继承值。这两条都是实测出来的（用 `contrast.mjs`
+  量渲染结果），不是读源码推的
+- **控件高度必须逐个元素写，`--el-component-size` 一个人管不住**：它的消费方只有
+  `.el-input` / `.el-date-editor` / `.el-input-tag` 三个，而 `.el-button` /
+  `.el-select__wrapper` / `.el-checkbox` / `.el-pagination` 各自把高度写死。
+  现在的做法是把 `--el-component-size` 与 `--wb-control-h` 都定成 36px，
+  再在 `index.css` 里给 `.el-button` / `.el-input__wrapper` / `.el-select__wrapper`
+  显式写 `min-height / height`，三者才对得上；大号是 44px（登录 / 注册）。
+  只改变量的话，同一行会出现三种高度，看着像 bug
+- **深色模式跟随系统，不做手动开关**。`index.html` head 里的内联脚本按
+  `prefers-color-scheme` 给 `<html>` 挂 `.dark`，**必须在首帧前执行**，否则会先闪一下白。
+  `main.ts` 的引入顺序是硬约束：EP 基础 CSS → `element-plus/theme-chalk/dark/css-vars.css`
+  → `@/styles/index.css`。EP 的深色变量挂在 `html.dark`（0,1,1）上，只写 `:root`
+  （0,1,0）会被整份压回去 —— 所以 `index.css` 里那层 EP 变量重映射的选择器是
+  **`:root, html.dark`**，表格变量也声明在那里而不是 `.el-table` 上，同一个理由
+- **玻璃只给外壳**：侧栏、桌面端的 `.wb-page-header`、dialog、message-box、
+  popper / dropdown、message 用 `--wb-glass*` + `backdrop-filter`。
+  `.wb-card` 是半透明常规材质，**故意不加 `backdrop-filter`** —— 卡片数量多、
+  面积大，滚动时每个都在重新采样，是集显机器上最先掉帧的地方。
+  课程格子、表格、sticky 时段列用 `--wb-surface-solid`（不透明）：半透明会让
+  横向滚过去的课块从粘性列底下透出来
+- 圆角分四档：`--wb-radius-sm` 10（控件）、`--wb-radius` 14（列表/分组）、
+  `--wb-radius-lg` 22（卡片）、`--wb-radius-xl` 28（登录卡与大弹窗）、
+  `--wb-radius-pill` 999（按钮/标签/分段控件）。不要再写死 px
+- 品牌标只有一份实现：`styles/index.css` 的 `.wb-brand-mark` / `.wb-brand-name`，
+  侧栏与登录页共用；`AuthLayout` 与 `LoginView/RegisterView` 的 `.auth-form`
+  排布也提到了全局 —— 两页原本各抄一份、字节完全相同
 - 图表统一走 `components/EChart.vue`，不要在页面里各写一份 `echarts.init`：
   实例用 `shallowRef`（`ref` 会给 echarts 内部几百个对象套 Proxy）；
   用 `ResizeObserver` 而不是 `window.resize`（侧栏折叠、路由切换也会改变容器宽度）；
   每次 `setOption(option, true)` 走 notMerge（默认合并会让消失的图例留在屏幕上）；
   销毁顺序是 `observer.disconnect()` 先于 `chart.dispose()`
-- **ECharts 既不读 CSS 变量，也不会从 body 继承字号** —— 它的
-  `textStyle.fontSize` 默认写死 12px，不补的话全站只有那两张图的字没跟着变大。
-  `EChart.vue` 因此在 `setOption` 前统一补一个 `textStyle`，值**运行时从
-  `--wb-text-sm` 读出来**，而不是再抄一个常量（全站字号只有一个来源，这里同样成立）
+- **ECharts 既不读 CSS 变量，也不会从 body 继承字号或颜色** —— 它的
+  `textStyle.fontSize` 默认写死 12px，默认调色板是自带的那套蓝绿黄。
+  `EChart.vue` 因此在 `setOption` 前统一从 CSS 变量读一遍主题：字号取
+  `--wb-text-xs`、调色板取 `--wb-chart-1..6`、轴线 / 分割线 / 图例 / tooltip
+  一并补上，页面不必各写一份。系统深浅色切换时它监听 `matchMedia` 后重设
+  （只 `setOption`，不销毁实例），所以图也会跟着变，不会停在浅色那套
+- 两张图的数据绘制细节：饼图扇区留透明缝（`borderColor: 'transparent'` +
+  `borderRadius`）读成 iOS 的分离色块；折线 `showSymbol: false`、线宽 2.5
 - **图表容器要给固定 `height`，`min-height` 不行** —— echarts 初始化时量到 0 高度，
   之后不会自己长回来，画出来的是一张高度为 0 的空白。见 `ExpenseView.vue` 的 `.chart-box`
 - echarts 按需引入（`echarts/core` + 各 `echarts/charts`、`components`、`renderers`），

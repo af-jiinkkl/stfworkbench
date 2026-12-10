@@ -496,19 +496,19 @@ onMounted(loadAll)
 
 /* ---------- 卡片 ---------- */
 .panel {
-  padding: 8px 20px 20px;
+  padding: var(--wb-space-5) var(--wb-space-6) var(--wb-space-6);
 }
 
 /* 即将到来是"要说的事"，和下面的台账分开一点 */
 .soon-panel {
-  margin-bottom: 16px;
+  margin-bottom: var(--wb-space-4);
 }
 
 .panel-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding: 12px 0;
+  padding: var(--wb-space-3) 0 var(--wb-space-4);
 }
 
 .panel-title {
@@ -523,13 +523,13 @@ onMounted(loadAll)
 
 /* ---------- 全部记录 ---------- */
 .month-group + .month-group {
-  margin-top: 8px;
+  margin-top: var(--wb-space-2);
 }
 
 .month-head {
-  padding: 12px 0 6px;
-  font-size: var(--wb-text-sm);
-  font-weight: 500;
+  padding: var(--wb-space-3) 0 var(--wb-space-1);
+  font-size: var(--wb-text-xs);
+  font-weight: 600;
   color: var(--wb-text-muted);
 }
 
@@ -541,11 +541,11 @@ onMounted(loadAll)
 
 .item {
   display: flex;
-  gap: 10px;
+  gap: var(--wb-space-3);
   align-items: baseline;
-  min-height: 40px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--wb-border);
+  min-height: 44px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--wb-hairline);
 }
 
 .item:last-child {
@@ -556,6 +556,7 @@ onMounted(loadAll)
   flex-shrink: 0;
   width: 44px;
   font-size: var(--wb-text-sm);
+  font-variant-numeric: tabular-nums;
   color: var(--wb-text-muted);
   text-align: right;
 }
@@ -565,13 +566,14 @@ onMounted(loadAll)
   font-size: var(--wb-text-base);
 }
 
+/* 蓝底必须配蓝字：浅色底下用次级灰字会显脏，也不像 iOS 的 tint 标签 */
 .item-tag {
   flex-shrink: 0;
-  padding: 1px 6px;
+  padding: 1px 8px;
   font-size: var(--wb-text-xs);
-  color: var(--wb-text-secondary);
+  color: var(--wb-primary-text);
   background-color: var(--wb-primary-soft);
-  border-radius: var(--wb-radius-sm);
+  border-radius: var(--wb-radius-pill);
 }
 
 .item-relation {
@@ -597,7 +599,7 @@ onMounted(loadAll)
   gap: 2px;
   margin-left: auto;
   opacity: 0;
-  transition: opacity 0.12s ease;
+  transition: opacity var(--wb-duration) var(--wb-ease);
 }
 
 .item:hover .item-actions,
@@ -638,7 +640,7 @@ onMounted(loadAll)
 }
 
 .empty {
-  padding: 28px 0;
+  padding: var(--wb-space-6) 0;
   font-size: var(--wb-text-sm);
   color: var(--wb-text-muted);
   text-align: center;

@@ -588,14 +588,14 @@ onMounted(loadDay)
 
 /* ---------- 卡片 ---------- */
 .panel {
-  padding: 8px 20px 20px;
+  padding: var(--wb-space-5) var(--wb-space-6) var(--wb-space-6);
 }
 
 .panel-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding: 12px 0;
+  padding: var(--wb-space-3) 0 var(--wb-space-4);
 }
 
 .panel-title {
@@ -609,16 +609,17 @@ onMounted(loadDay)
 }
 
 .progress {
-  height: 2px;
+  height: 3px;
   overflow: hidden;
-  background-color: var(--wb-border);
-  border-radius: 1px;
+  background-color: var(--wb-fill);
+  border-radius: var(--wb-radius-pill);
 }
 
 .progress-fill {
   height: 100%;
   background-color: var(--wb-primary);
-  transition: width 0.2s ease;
+  border-radius: inherit;
+  transition: width 0.2s var(--wb-ease);
 }
 
 /* ---------- 任务列表 ---------- */
@@ -630,11 +631,11 @@ onMounted(loadDay)
 
 .task {
   display: flex;
-  gap: 10px;
+  gap: var(--wb-space-3);
   align-items: center;
-  min-height: 44px;
+  min-height: 48px;
   padding: 6px 0;
-  border-bottom: 1px solid var(--wb-border);
+  border-bottom: 1px solid var(--wb-hairline);
 }
 
 .task:last-child {
@@ -667,7 +668,7 @@ onMounted(loadDay)
   flex-shrink: 0;
   gap: 2px;
   opacity: 0;
-  transition: opacity 0.12s ease;
+  transition: opacity var(--wb-duration) var(--wb-ease);
 }
 
 .task:hover .task-actions,
@@ -693,27 +694,29 @@ onMounted(loadDay)
    底色必须显式给：这一行挪出原位置之后，不给底色会把下面的行透出来。 */
 .task-ghost {
   background-color: var(--wb-primary-soft);
-  border-radius: var(--wb-radius-sm);
+  border-radius: var(--wb-radius);
 }
 
+/* 刚按住、还没松手的那一项：比占位条再重一点，并浮起来一层 */
 .task-chosen {
-  background-color: var(--wb-surface-hover);
-  border-radius: var(--wb-radius-sm);
+  background-color: color-mix(in srgb, var(--wb-primary) 18%, transparent);
+  border-radius: var(--wb-radius);
+  box-shadow: var(--wb-shadow-md);
 }
 
 /* ---------- 回顾 ---------- */
 .day-group {
-  padding: 16px 20px;
-  margin-bottom: 12px;
+  padding: var(--wb-space-5) var(--wb-space-6);
+  margin-bottom: var(--wb-space-4);
 }
 
 .day-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding-bottom: 10px;
-  margin-bottom: 4px;
-  border-bottom: 1px solid var(--wb-border);
+  padding-bottom: var(--wb-space-3);
+  margin-bottom: var(--wb-space-1);
+  border-bottom: 1px solid var(--wb-hairline);
 }
 
 .day-title {
@@ -728,26 +731,26 @@ onMounted(loadDay)
 
 /* 回顾是只读的：不提供勾选框和操作按钮，避免误以为能在这里改历史 */
 .task.is-readonly {
-  min-height: 32px;
-  padding: 4px 0;
+  min-height: 36px;
+  padding: 6px 0;
 }
 
-/* 方框 16px、里面的勾 13px，两个数都**故意**不接字号阶。
-   内容区只有 16 − 2（边框）= 14px，而 --wb-text-sm 已经是 15px ——
-   把 13px 换成那个 token，勾会溢出方框。改这里时两个数要一起算。 */
+/* 圆形勾选圈；尺寸不接字号阶（圈内要塞下 12px 的勾） */
 .task-mark {
   display: grid;
+  flex-shrink: 0;
   place-items: center;
-  width: 16px;
-  height: 16px;
-  font-size: 13px;
-  color: var(--wb-text-secondary);
-  border: 1px solid var(--wb-border-strong);
-  border-radius: var(--wb-radius-sm);
+  width: 20px;
+  height: 20px;
+  font-size: 12px;
+  color: var(--wb-primary-on);
+  border: 1.5px solid var(--wb-border-strong);
+  border-radius: 50%;
 }
 
 .is-readonly.is-done .task-mark {
-  background-color: var(--wb-primary-soft);
+  background-color: var(--wb-primary);
+  border-color: var(--wb-primary);
 }
 
 /* ---------- 添加 ---------- */
@@ -758,7 +761,7 @@ onMounted(loadDay)
 }
 
 .empty {
-  padding: 28px 0;
+  padding: var(--wb-space-6) 0;
   font-size: var(--wb-text-sm);
   color: var(--wb-text-muted);
   text-align: center;
