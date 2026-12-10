@@ -232,6 +232,9 @@ const pieOption = computed<EChartsCoreOption>(() => ({
       center: ['32%', '50%'],
       label: { show: false },
       labelLine: { show: false },
+      // 扇区之间留一道缝：iOS 的图表是分开的色块，不是一张连续的拼图。
+      // 缝用透明色 —— 透出来的是卡片本身，浅色深色都跟得上
+      itemStyle: { borderRadius: 6, borderColor: 'transparent', borderWidth: 2 },
       data: categorySummary.value.map(item => ({ name: item.category, value: item.amount })),
     },
   ],
@@ -258,6 +261,10 @@ const lineOption = computed<EChartsCoreOption>(() => ({
     {
       type: 'line',
       smooth: true,
+      showSymbol: false,
+      symbol: 'circle',
+      symbolSize: 6,
+      lineStyle: { width: 2.5 },
       areaStyle: { opacity: 0.12 },
       data: monthSummary.value.map(item => item.amount),
     },
@@ -797,38 +804,42 @@ onMounted(refreshAll)
 /* ---------- 图表 ---------- */
 .charts {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  margin-bottom: 16px;
+  /* minmax(0, 1fr) 的 0 不能省：ECharts 的 canvas 带一个写死的像素宽度，
+     网格项的 min-width: auto 会把它当成 min-content，于是把整列撑回旧宽度 ——
+     从桌面把窗口拖窄时图不会跟着缩，还会横向溢出 */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--wb-space-4);
+  margin-bottom: var(--wb-space-4);
 }
 
 /* 窄屏下并排会把两张图都压得没法看，不如上下叠着 */
 @media (max-width: 900px) {
   .charts {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 .chart-card {
-  padding: 16px 20px 12px;
+  min-width: 0;
+  padding: var(--wb-space-5) var(--wb-space-5) var(--wb-space-3);
 }
 
 .chart-head {
   display: flex;
-  gap: 12px;
+  gap: var(--wb-space-3);
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin-bottom: var(--wb-space-2);
 }
 
 .chart-title {
-  font-size: var(--wb-text-base);
+  font-size: var(--wb-text-lg);
   font-weight: 600;
 }
 
 .chart-note {
   display: flex;
-  gap: 10px;
+  gap: var(--wb-space-3);
   align-items: baseline;
   font-size: var(--wb-text-sm);
   color: var(--wb-text-muted);
@@ -862,15 +873,15 @@ onMounted(refreshAll)
 
 /* ---------- 筛选 ---------- */
 .panel {
-  padding: 16px 20px 20px;
+  padding: var(--wb-space-5) var(--wb-space-6) var(--wb-space-6);
 }
 
 .filter-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--wb-space-2);
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: var(--wb-space-3);
 }
 
 /* el-date-picker / el-select 默认宽度 100%，放进 flex 行里会把按钮挤出去。
@@ -897,9 +908,9 @@ onMounted(refreshAll)
   display: inline-block;
   padding: 1px 8px;
   font-size: var(--wb-text-xs);
-  color: var(--wb-text-muted);
-  background-color: var(--wb-surface-hover);
-  border-radius: var(--wb-radius-sm);
+  color: var(--wb-primary-text);
+  background-color: var(--wb-primary-soft);
+  border-radius: var(--wb-radius-pill);
 }
 
 .amount {
@@ -916,7 +927,7 @@ onMounted(refreshAll)
   display: flex;
   justify-content: flex-end;
   opacity: 0;
-  transition: opacity 0.12s ease;
+  transition: opacity var(--wb-duration) var(--wb-ease);
 }
 
 /* 整条选择器都放进 :deep() 里。写成 `:deep(.el-table__row:hover) .row-actions`
@@ -939,13 +950,13 @@ onMounted(refreshAll)
 .pager {
   display: flex;
   justify-content: flex-end;
-  padding-top: 16px;
-  margin-top: 8px;
-  border-top: 1px solid var(--wb-border);
+  padding-top: var(--wb-space-4);
+  margin-top: var(--wb-space-2);
+  border-top: 1px solid var(--wb-hairline);
 }
 
 .empty {
-  padding: 32px 0;
+  padding: var(--wb-space-6) 0;
   font-size: var(--wb-text-sm);
   color: var(--wb-text-muted);
   text-align: center;

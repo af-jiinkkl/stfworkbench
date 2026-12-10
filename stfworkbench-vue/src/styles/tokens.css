@@ -1,73 +1,200 @@
 /**
- * 设计变量 —— 全站唯一的颜色 / 圆角 / 字体来源。
+ * 设计变量 —— 全站唯一的颜色 / 材质 / 圆角 / 字体 / 间距来源。
  *
- * 风格定为「冷灰极简 + 黑色主调」：靠 1px 细线和大留白做分隔，
- * 不用投影堆层次，主色是近黑而不是彩色。
+ * 风格：iOS 26「液态玻璃」。两套值，浅色在 :root，深色在 html.dark
+ * （由 index.html 的内联脚本按 prefers-color-scheme 挂类，首帧前就位）。
  *
- * 页面里**不要**再写死十六进制色值，一律 var(--wb-*)。这样以后想换主色，
- * 改这一个文件就够，不用满仓库找 #409EFF。
+ * 三条使用边界，改之前先读：
+ * 1. **玻璃只给外壳**：侧栏、页头、弹窗、浮层、toast 用 --wb-glass*。
+ *    内容卡片用 --wb-surface（半透明但只做一次轻模糊），不要给课程格子之类
+ *    的小块逐个上 backdrop-filter —— 滚动会明显掉帧。
+ * 2. **需要不透明的地方用 --wb-surface-solid**：课程表的 sticky 时段列、
+ *    表格、下拉面板。半透明会让下面的内容透出来，粘性列尤其明显。
+ * 3. 页面里不要再写死十六进制色值 / 字号 px，一律 var(--wb-*)。
  */
+
 :root {
-  /* ---- 中性色阶：冷灰（Zinc）---- */
-  --wb-bg: #fafafa; /* 页面底色 */
-  --wb-surface: #ffffff; /* 卡片 / 侧边栏 */
-  --wb-surface-hover: #f4f4f5; /* 悬停态填充 */
-  --wb-border: #e4e4e7; /* 常规描边 */
-  --wb-border-strong: #d4d4d8; /* 需要更明确时 */
+  color-scheme: light;
 
-  /* ---- 文字：从主到次共四档，够用且不容易乱 ----
-     括号里是白底上的对比度。正文类文字 WCAG AA 要求 ≥ 4.5:1，
-     所以前两档留了充足余量，第三档 4.8:1 刚好达标。
-     第四档低于 4.5:1 是有意的 —— 只用于占位符和禁用项：
-     占位符是输入后即消失的提示，禁用项本就不可交互（WCAG 1.4.3
-     对失效控件不作要求）。但 1.47:1 那种"淡到读不出来"不属于此列，
-     所以下限卡在 3.4:1：仍能一眼读出文字，又明显轻于可用项。 */
-  --wb-text: #18181b; /* 17.7:1  标题、正文 */
-  --wb-text-secondary: #52525b; /* 7.7:1   次要文字、导航项 */
-  --wb-text-muted: #71717a; /* 4.8:1   图标、说明、占位以外的弱化文字 */
-  --wb-text-faint: #8b8b93; /* 3.4:1   仅限占位符、禁用项 */
+  /* ---- 画布 ---- */
+  --wb-bg: #f5f7fb;
+  /* 壁纸用的三段极淡径向光。玻璃需要有东西可折射，纯白背景上会看不出材质 */
+  --wb-bg-glow-1: rgba(0, 122, 255, 0.10);
+  --wb-bg-glow-2: rgba(175, 82, 222, 0.07);
+  --wb-bg-glow-3: rgba(90, 200, 250, 0.08);
 
-  /* ---- 主色：近黑。悬停变浅、按下变纯黑 ---- */
-  --wb-primary: #18181b;
-  --wb-primary-hover: #3f3f46;
-  --wb-primary-active: #000000;
-  --wb-primary-soft: #f4f4f5; /* 选中项底色等浅色场景 */
+  /* ---- 材质 ---- */
+  --wb-glass: rgba(255, 255, 255, 0.55);
+  --wb-glass-strong: rgba(255, 255, 255, 0.76);
+  --wb-glass-border: rgba(255, 255, 255, 0.65);
+  /* 卡片用 .78 而不是更透：正文压在玻璃上，不能再让壁纸的明暗参与对比度 */
+  --wb-surface: rgba(255, 255, 255, 0.78);
+  --wb-surface-solid: #ffffff;
+  --wb-surface-hover: rgba(118, 118, 128, 0.08);
+  --wb-fill: rgba(118, 118, 128, 0.12);
+  --wb-fill-strong: rgba(118, 118, 128, 0.20);
+  /* 分段控件里那块"滑块"。深色下必须比轨道**亮**一档，
+     直接用 surface-solid 会比轨道还暗，选中项看着像凹进去的 */
+  --wb-segment-thumb: #ffffff;
 
-  /* ---- 圆角：小而克制，大了就不是这个风格了 ---- */
-  --wb-radius: 6px;
-  --wb-radius-sm: 4px;
+  /* ---- 描边 ---- */
+  --wb-border: rgba(60, 60, 67, 0.18);
+  --wb-border-strong: rgba(60, 60, 67, 0.29);
+  --wb-separator: rgba(60, 60, 67, 0.29);
+  --wb-hairline: rgba(60, 60, 67, 0.12);
 
-  /* ---- 字体栈：先西文后中文，中文优先用系统默认屏显字体 ---- */
-  --wb-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
-    'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial,
+  /* ---- 文字：主 / 次 / 弱 / 仅占位与禁用 ----
+     次档 #636366 在白底上约 5.9:1，正文档位仍过 AA；
+     最淡一档只用于 placeholder 与 disabled（WCAG 对失效控件不作要求）。 */
+  --wb-text: #000000;
+  --wb-text-secondary: #3c3c43;
+  --wb-text-muted: #636366;
+  --wb-text-faint: #8e8e93;
+
+  /* ---- 主色：iOS 系统蓝 ----
+     #007AFF 作强调色（图标、选中、焦点环、图表）没问题，但白底上只有 4.02:1，
+     拿来当 15–17px 的正文/按钮文字不够 AA。所以拆成三个角色：
+       --wb-primary        强调色
+       --wb-primary-text   链接/选中文字（更深，≈5.6:1）
+       --wb-primary-fill   实心按钮底（白字 ≈4.7:1） */
+  --wb-primary: #007aff;
+  --wb-primary-hover: #0069d9;
+  --wb-primary-active: #0062cc;
+  --wb-primary-soft: rgba(0, 122, 255, 0.12);
+  --wb-primary-text: #0066cc;
+  --wb-primary-fill: #0071e3;
+  --wb-primary-on: #ffffff;
+
+  /* ---- 语义色 ---- */
+  /* 文字用更深的红（白底 ≈5.5:1）；#FF3B30 留给图标与危险填充 */
+  --wb-danger: #d70015;
+  --wb-danger-fill: #d70015;
+  --wb-success: #34c759;
+  --wb-warning: #ff9500;
+  --wb-info: #5ac8fa;
+
+  /* ---- 圆角：iOS 的连续圆角在网页上以“足够大 + 逐级递进”表达 ---- */
+  --wb-radius-xs: 8px;
+  --wb-radius-sm: 10px;
+  --wb-radius: 14px;
+  --wb-radius-lg: 22px;
+  --wb-radius-xl: 28px;
+  --wb-radius-pill: 999px;
+
+  /* ---- 字体栈：不引入 webfont，Windows 上落到 Segoe UI / 微软雅黑 ---- */
+  --wb-font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display',
+    'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', 'Microsoft YaHei', Arial,
     sans-serif;
 
-  /* ---- 字号阶：全站统一，要整体调大/调小只改这一段 ----
-     正文取 16px：对齐主流内容站的取值（Tailwind 的 text-base、
-     Bootstrap 的 $font-size-base、MUI 的 body1 都是 1rem），也是中文
-     屏显的舒适下限 —— 再小笔画就开始糊，配上 1px 细线和大留白，
-     整屏看下来会显得纤细发虚。
+  /* ---- 字号阶：对齐 iOS 的文字样式 ----
+     footnote 13 / subhead 15 / body 17 / title3 20 / title2 22 / title1 28。
+     iOS 正文是 17pt，故 base 由 16 提到 17；lg 必须继续跟着 base 走，
+     否则卡片标题会与正文同号。 */
+  --wb-text-xs: 13px;
+  --wb-text-sm: 15px;
+  --wb-text-base: 17px;
+  --wb-text-lg: 20px;
+  --wb-text-xl: 22px;
+  --wb-text-2xl: 28px;
+  --wb-line-body: 1.47;
+  --wb-line-title: 1.2;
 
-     调大时是**整阶上移一档**（xs 12→13、sm 14→15、base 15→16、lg 16→18），
-     不是只抬 base。这条是有据可查的：全站对这四个档位的引用里 sm 占近一半、
-     xs 再占近三成，只抬 base 的话七成以上的文字一点没变 ——
-     "整体变大"的感受会打对折，还会留下"正文大了、紧挨着的说明没大"的错位。
+  /* ---- 间距 ---- */
+  --wb-space-1: 4px;
+  --wb-space-2: 6px;
+  --wb-space-3: 8px;
+  --wb-space-4: 12px;
+  --wb-space-5: 16px;
+  --wb-space-6: 20px;
+  --wb-space-7: 24px;
+  --wb-space-8: 32px;
 
-     xl 与 2xl 保持 20px / 24px：它们是展示档，本来就在主流区间
-     （Tailwind 的 text-xl / text-2xl 正是这两个值），不跟着动。
+  /* ---- 阴影与内高光：玻璃靠“上沿一道亮线”立起来，不靠重投影 ---- */
+  --wb-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 1px rgba(0, 0, 0, 0.02);
+  --wb-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --wb-shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.06);
+  --wb-inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.65);
 
-     要盯的是 lg：它必须跟着 base 走。base 涨到 16 后若 lg 还留在 16，
-     两者同号，卡片标题就与正文一样大了，"标题"不再是标题。 */
-  --wb-text-xs: 13px; /* 角标、标签 */
-  --wb-text-sm: 15px; /* 辅助说明、次要信息 */
-  --wb-text-base: 16px; /* 正文、导航、表单 */
-  --wb-text-lg: 18px; /* 站名、小标题 */
-  --wb-text-xl: 20px; /* 卡片标题 */
-  --wb-text-2xl: 24px; /* 页面问候语 */
+  /* ---- 材质参数 ---- */
+  --wb-blur: saturate(180%) blur(24px);
+  --wb-blur-card: saturate(150%) blur(16px);
+
+  /* ---- 动效 ---- */
+  --wb-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --wb-duration: 0.18s;
+
+  /* ---- 控件高度：输入框 / 按钮 / 下拉共用，避免同一行三种高度 ---- */
+  --wb-control-h: 36px;
+  --wb-control-h-lg: 44px;
+
+  /* ---- 图表：iOS 系统色，深色模式换成亮一档的变体 ---- */
+  --wb-chart-1: #007aff;
+  --wb-chart-2: #34c759;
+  --wb-chart-3: #ff9500;
+  --wb-chart-4: #ff2d55;
+  --wb-chart-5: #af52de;
+  --wb-chart-6: #5ac8fa;
 
   /* ---- 布局尺寸 ---- */
-  /* 侧边栏宽度只有这一个地方定义。觉得窄/宽就改这里，
-     不要跑去 WorkbenchLayout 里改 width。 */
   --wb-sidebar-width: 268px;
   --wb-content-max: 1080px;
+}
+
+/**
+ * 深色。选择器必须与 EP 的 dark/css-vars.css 一致（html.dark），
+ * 且本文件在它之后加载，同权重下由顺序取胜。
+ */
+html.dark {
+  color-scheme: dark;
+
+  --wb-bg: #0b0c10;
+  --wb-bg-glow-1: rgba(10, 132, 255, 0.16);
+  --wb-bg-glow-2: rgba(191, 90, 242, 0.12);
+  --wb-bg-glow-3: rgba(100, 210, 255, 0.08);
+
+  --wb-glass: rgba(28, 28, 30, 0.55);
+  --wb-glass-strong: rgba(28, 28, 30, 0.76);
+  --wb-glass-border: rgba(255, 255, 255, 0.12);
+  --wb-surface: rgba(28, 28, 30, 0.78);
+  --wb-surface-solid: #1c1c1e;
+  --wb-surface-hover: rgba(118, 118, 128, 0.16);
+  --wb-fill: rgba(118, 118, 128, 0.24);
+  --wb-fill-strong: rgba(118, 118, 128, 0.34);
+  --wb-segment-thumb: #48484a;
+
+  --wb-border: rgba(84, 84, 88, 0.45);
+  --wb-border-strong: rgba(84, 84, 88, 0.65);
+  --wb-separator: rgba(84, 84, 88, 0.65);
+  --wb-hairline: rgba(84, 84, 88, 0.50);
+
+  --wb-text: #ffffff;
+  --wb-text-secondary: rgba(235, 235, 245, 0.78);
+  --wb-text-muted: rgba(235, 235, 245, 0.60);
+  --wb-text-faint: rgba(235, 235, 245, 0.32);
+
+  --wb-primary: #0a84ff;
+  --wb-primary-hover: #409cff;
+  --wb-primary-active: #0071e3;
+  --wb-primary-soft: rgba(10, 132, 255, 0.22);
+  --wb-primary-text: #4da3ff;
+  --wb-primary-fill: #0071e3;
+  --wb-primary-on: #ffffff;
+
+  --wb-danger: #ff453a;
+  --wb-danger-fill: #d70015;
+  --wb-success: #30d158;
+  --wb-warning: #ff9f0a;
+  --wb-info: #64d2ff;
+
+  --wb-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.40), 0 1px 1px rgba(0, 0, 0, 0.24);
+  --wb-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.50), 0 1px 2px rgba(0, 0, 0, 0.30);
+  --wb-shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.62), 0 2px 8px rgba(0, 0, 0, 0.40);
+  --wb-inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+  --wb-chart-1: #0a84ff;
+  --wb-chart-2: #30d158;
+  --wb-chart-3: #ff9f0a;
+  --wb-chart-4: #ff375f;
+  --wb-chart-5: #bf5af2;
+  --wb-chart-6: #64d2ff;
 }

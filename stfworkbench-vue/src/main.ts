@@ -3,6 +3,10 @@ import { createPinia } from 'pinia'
 import ElementPlus from 'element-plus'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import 'element-plus/dist/index.css'
+// EP 官方的深色变量（选择器是 html.dark）。必须排在基础 CSS 之后、
+// 自有样式之前：我们自己的 html.dark 块再覆盖品牌色与材质，
+// 顺序反过来就会被 EP 的默认深色值压回去。
+import 'element-plus/theme-chalk/dark/css-vars.css'
 
 import App from '@/App.vue'
 import router from '@/router'

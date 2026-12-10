@@ -2,205 +2,613 @@
  * 全局样式入口。在 main.ts 里**必须**排在 element-plus 的 CSS 之后，
  * 否则下面这些变量覆盖会被 Element Plus 自己的 :root 定义盖掉
  * （两边选择器权重相同，靠的就是先后顺序）。
+ *
+ * 深色模式的加载顺序同样是硬约束：
+ *   element-plus/dist/index.css → theme-chalk/dark/css-vars.css → 本文件
+ * 本文件里的 html.dark 块排在最后，才能把 EP 的默认深色值换成品牌色。
  */
 @import './tokens.css';
 
 /* ============================================================
  * 一、把 Element Plus 的默认皮肤换掉
  *
- * EP 的**颜色**几乎全部读这些 --el-* 变量，所以改这里等于整体换肤，
- * 不用一个个组件去写 :deep() 覆盖。默认那套蓝色（#409EFF）
- * 正是「一眼 Element Plus」的来源。
- *
- * 但**字号只成立一半**。这句以前写的是"EP 全部组件都读这些变量"——
- * 对颜色是对的，对字号是错的：另有一批组件的字号写在**自己的类**上，
- * 或者干脆是编译时写死的字面 px，一个都不读。见下面「字号」那一小节。
+ * 颜色几乎全部读 --el-* 变量，所以这里等于整体换肤，不必逐组件写 :deep()。
+ * 字号只成立一半：另有一批写在组件自己的类上或编译时写死的 px，
+ * 见下面「字号」那一节。
  * ============================================================ */
-:root {
-  /* 主色由彩色改为近黑 —— 这是整个风格转向的关键一步 */
-  --el-color-primary: #18181b;
-  --el-color-primary-dark-2: #000000;
-  /* light-N = 主色混入 N*10% 白，EP 用它们做悬停底色、浅色描边等 */
-  --el-color-primary-light-3: #5d5d5f;
-  --el-color-primary-light-5: #8b8b8d;
-  --el-color-primary-light-7: #bababc;
-  --el-color-primary-light-8: #d1d1d3;
-  --el-color-primary-light-9: #e8e8ea;
+/*
+ * 选择器必须同时写 :root 与 html.dark：
+ *   - 浅色：:root 排在 EP 的 :root 之后，同权重靠顺序赢；
+ *   - 深色：EP 的 dark/css-vars.css 用的是 html.dark（0,1,1），
+ *     只写 :root（0,1,0）会被它整份压回去 —— 蓝色主题会"看起来没换"。
+ *     所以深色一侧必须用同权重的 html.dark，并排在本文件里。
+ */
+:root,
+html.dark {
+  /* 混色基准：浅色模式把颜色往白里混，深色模式往黑里混。
+     只在这个变量上分叉，下面二十来个 light-N 不必各写两遍 ——
+     自定义属性在根元素上按最终级联值求值，所以 html.dark 改这一个就够。 */
+  --wb-shade-mix: #ffffff;
 
-  /* 报错用更明确的红，默认那个偏粉 */
-  --el-color-danger: #dc2626;
-  --el-color-danger-light-9: #fef2f2;
+  --el-color-primary: var(--wb-primary);
+  --el-color-primary-light-3: color-mix(in srgb, var(--wb-primary) 70%, var(--wb-shade-mix));
+  --el-color-primary-light-5: color-mix(in srgb, var(--wb-primary) 50%, var(--wb-shade-mix));
+  --el-color-primary-light-7: color-mix(in srgb, var(--wb-primary) 30%, var(--wb-shade-mix));
+  --el-color-primary-light-8: color-mix(in srgb, var(--wb-primary) 20%, var(--wb-shade-mix));
+  --el-color-primary-light-9: color-mix(in srgb, var(--wb-primary) 10%, var(--wb-shade-mix));
+  --el-color-primary-dark-2: var(--wb-primary-active);
 
-  /* 圆角收小：圆角一大就变成「软萌」而不是「简约」了 */
-  --el-border-radius-base: var(--wb-radius);
-  --el-border-radius-small: var(--wb-radius-sm);
+  --el-color-success: var(--wb-success);
+  --el-color-success-light-3: color-mix(in srgb, var(--wb-success) 70%, var(--wb-shade-mix));
+  --el-color-success-light-5: color-mix(in srgb, var(--wb-success) 50%, var(--wb-shade-mix));
+  --el-color-success-light-7: color-mix(in srgb, var(--wb-success) 30%, var(--wb-shade-mix));
+  --el-color-success-light-8: color-mix(in srgb, var(--wb-success) 20%, var(--wb-shade-mix));
+  --el-color-success-light-9: color-mix(in srgb, var(--wb-success) 10%, var(--wb-shade-mix));
 
-  /* 描边整体调冷、调淡，默认那套 #dcdfe6 偏蓝 */
+  --el-color-warning: var(--wb-warning);
+  --el-color-warning-light-3: color-mix(in srgb, var(--wb-warning) 70%, var(--wb-shade-mix));
+  --el-color-warning-light-5: color-mix(in srgb, var(--wb-warning) 50%, var(--wb-shade-mix));
+  --el-color-warning-light-7: color-mix(in srgb, var(--wb-warning) 30%, var(--wb-shade-mix));
+  --el-color-warning-light-8: color-mix(in srgb, var(--wb-warning) 20%, var(--wb-shade-mix));
+  --el-color-warning-light-9: color-mix(in srgb, var(--wb-warning) 10%, var(--wb-shade-mix));
+
+  --el-color-danger: var(--wb-danger);
+  --el-color-danger-light-3: color-mix(in srgb, var(--wb-danger) 70%, var(--wb-shade-mix));
+  --el-color-danger-light-5: color-mix(in srgb, var(--wb-danger) 50%, var(--wb-shade-mix));
+  --el-color-danger-light-7: color-mix(in srgb, var(--wb-danger) 30%, var(--wb-shade-mix));
+  --el-color-danger-light-8: color-mix(in srgb, var(--wb-danger) 20%, var(--wb-shade-mix));
+  --el-color-danger-light-9: color-mix(in srgb, var(--wb-danger) 10%, var(--wb-shade-mix));
+  --el-color-error: var(--wb-danger);
+
+  --el-color-info: var(--wb-info);
+  --el-color-info-light-3: color-mix(in srgb, var(--wb-info) 70%, var(--wb-shade-mix));
+  --el-color-info-light-5: color-mix(in srgb, var(--wb-info) 50%, var(--wb-shade-mix));
+  --el-color-info-light-7: color-mix(in srgb, var(--wb-info) 30%, var(--wb-shade-mix));
+  --el-color-info-light-8: color-mix(in srgb, var(--wb-info) 20%, var(--wb-shade-mix));
+  --el-color-info-light-9: color-mix(in srgb, var(--wb-info) 10%, var(--wb-shade-mix));
+
+  /* 圆角：EP 的控件圆角从 10px 起，弹层用更大的档 */
+  --el-border-radius-base: var(--wb-radius-sm);
+  --el-border-radius-small: var(--wb-radius-xs);
+  --el-border-radius-round: var(--wb-radius-pill);
+
   --el-border-color: var(--wb-border);
-  --el-border-color-light: var(--wb-border);
-  --el-border-color-lighter: #ebebee;
-  --el-border-color-extra-light: #f4f4f5;
+  --el-border-color-light: var(--wb-hairline);
+  --el-border-color-lighter: var(--wb-hairline);
+  --el-border-color-extra-light: var(--wb-hairline);
   --el-border-color-hover: var(--wb-border-strong);
+  --el-border-color-dark: var(--wb-border-strong);
+  --el-border-color-darker: var(--wb-border-strong);
 
-  /* 文字四档统一到 token，避免 EP 灰和自定义灰对不上 */
   --el-text-color-primary: var(--wb-text);
   --el-text-color-regular: var(--wb-text-secondary);
   --el-text-color-secondary: var(--wb-text-muted);
   --el-text-color-placeholder: var(--wb-text-faint);
   --el-text-color-disabled: var(--wb-text-faint);
 
-  --el-bg-color: var(--wb-surface);
+  --el-bg-color: var(--wb-surface-solid);
   --el-bg-color-page: var(--wb-bg);
-  --el-bg-color-overlay: var(--wb-surface);
-  --el-fill-color-blank: var(--wb-surface);
+  --el-bg-color-overlay: var(--wb-surface-solid);
+
+  --el-fill-color: var(--wb-fill);
+  --el-fill-color-light: var(--wb-fill);
+  --el-fill-color-lighter: var(--wb-surface-hover);
+  --el-fill-color-extra-light: var(--wb-surface-hover);
+  --el-fill-color-dark: var(--wb-fill-strong);
+  --el-fill-color-darker: var(--wb-fill-strong);
+  --el-fill-color-blank: var(--wb-surface-solid);
+
+  --el-disabled-bg-color: var(--wb-fill);
+  --el-disabled-text-color: var(--wb-text-faint);
+  --el-disabled-border-color: var(--wb-hairline);
+
+  --el-mask-color: rgba(0, 0, 0, 0.28);
+  --el-mask-color-extra-light: rgba(0, 0, 0, 0.16);
+  --el-overlay-color: rgba(0, 0, 0, 0.28);
+  --el-overlay-color-light: rgba(0, 0, 0, 0.20);
+  --el-overlay-color-lighter: rgba(0, 0, 0, 0.28);
+
+  --el-box-shadow: var(--wb-shadow-md);
+  --el-box-shadow-light: var(--wb-shadow-sm);
+  --el-box-shadow-lighter: var(--wb-shadow-sm);
+  --el-box-shadow-dark: var(--wb-shadow-lg);
 
   --el-font-family: var(--wb-font-family);
-  /* 这个变量只管得住 EP 的一部分组件：输入框、按钮、表单 label、表格、
-     下拉列表项、单选按钮等。另有一批把字号写死在**自己的类**上或者写成
-     字面 px（下拉框里显示的值、翻页器、日历格子、校验红字……），一个都不读它 ——
-     那些在下面「字号」那一小节里逐个接上。
-     漏接的症状是"输入框的字大了，紧挨着的下拉框还是小的"。 */
   --el-font-size-base: var(--wb-text-base);
-
-  /* 弹窗标题与删除确认框的标题读它。EP 默认就是 18px，正好等于新的
-     --wb-text-lg，所以**值没变** —— 接线只是把这个"恰好相等"变成显式依赖，
-     免得以后单独调 lg 时这里悄悄脱节 */
   --el-font-size-large: var(--wb-text-lg);
+  --el-font-size-small: var(--wb-text-sm);
 
-  /* 表单控件默认 32px 偏矮，登录这类场景用 40px 更舒展。
+  --el-component-size: var(--wb-control-h);
+  --el-component-size-large: var(--wb-control-h-lg);
+  --el-component-size-small: 32px;
 
-     调大字号时**没有**顺带把默认的 32px 抬到 36px，这是个结论不是遗漏：
-     --el-component-size 的消费方只有三个（.el-input / .el-date-editor /
-     .el-input-tag），而 .el-button / .el-select__wrapper / .el-checkbox /
-     .el-pagination 各自把 32px 写死。只抬这一个变量的后果不是"控件一起变大"，
-     而是同一行里出现三种高度（备忘页搜索行 36+32、消费页筛选行 36+32+32）——
-     比"略紧"难看得多，而且看着像 bug。真要抬，那五处得一起抬。 */
-  --el-component-size-large: 40px;
+  /* 表格变量必须声明在这里，不能只写在 `.el-table` 上 ——
+     EP 的 dark/css-vars.css 把它们挂在 html.dark（0,1,1）上，
+     而 `.el-table`（0,1,0）压不过它，深色下来会悄悄变回 EP 的灰。 */
+  --el-table-bg-color: var(--wb-surface-solid);
+  --el-table-tr-bg-color: var(--wb-surface-solid);
+  --el-table-header-bg-color: transparent;
+  --el-table-expanded-cell-bg-color: var(--wb-surface-solid);
+  --el-table-border-color: var(--wb-hairline);
+  --el-table-text-color: var(--wb-text);
+  --el-table-header-text-color: var(--wb-text-muted);
+  --el-table-row-hover-bg-color: var(--wb-primary-soft);
 }
 
-/* ---- 字号：EP 有一批字号不读 --el-* 变量，只能逐个接上 ----
-   两类，覆盖的写法不同：
-     1. 变量声明在**组件自己的类**上（.el-select / .el-pagination）——
-        元素上的直接声明永远赢过从 :root 继承来的值，跟权重无关。
-        所以覆盖必须写在同一个选择器上，写进上面那个 :root 里**没有用**；
-     2. 压根不是变量，是 EP 编译时写死的字面 px —— 只能写元素级声明。
+/* 深色：只改混色基准与几个方向相反的值，其余由上面的 color-mix 自动重算 */
+html.dark {
+  --wb-shade-mix: #000000;
 
-   值一律指向 --wb-*，理由同 tokens.css 开头：全站字号只有一个来源。
+  --el-color-primary-dark-2: var(--wb-primary-hover);
 
-   这一节是**照着实测渲染结果补的，不是照着 EP 文档补的**，加新规则时也请照做：
-   同一个类名在 EP 的 CSS 里往往挂着好几条按上下文生效的规则
-   （.el-checkbox__label 就有 14px / base / 16px / 12px 四条，谁生效取决于
-   它在哪个组件里），光读文件猜不准哪条赢。先在浏览器里量一次实际字号。 */
+  --el-bg-color: var(--wb-surface-solid);
+  --el-bg-color-overlay: var(--wb-surface-solid);
+  --el-fill-color-blank: var(--wb-surface-solid);
 
-/* 下拉框里**显示的那个值**。EP 在 .el-select__wrapper 上写死 font-size:14px，
-   完全不受 --el-font-size-base 影响 —— 漏掉这一条，改完字号后页面上会留下
-   十几个仍是 14px 的下拉框（纪念日的关系、消费的分类、课程表的学期……），
-   而它们旁边的标签和输入框都长大了。 */
+  --el-mask-color: rgba(0, 0, 0, 0.55);
+  --el-mask-color-extra-light: rgba(0, 0, 0, 0.35);
+  --el-overlay-color: rgba(0, 0, 0, 0.55);
+  --el-overlay-color-light: rgba(0, 0, 0, 0.45);
+  --el-overlay-color-lighter: rgba(0, 0, 0, 0.55);
+}
+
+/* ============================================================
+ * 二、字号：EP 有一批字号不读 --el-* 变量，只能逐个接上
+ *
+ * 两类：变量声明在组件自己的类上（写进 :root 无效），以及编译时写死的字面 px。
+ * 这一节是照着实测渲染结果补的，别照着 EP 源码猜。
+ * ============================================================ */
+
+/* 下拉框里**显示的那个值**。EP 在 .el-select__wrapper 上写死 14px */
 .el-select__wrapper {
   font-size: var(--wb-text-base);
 }
 
-/* 消费页那个 size="small" 的年份选择器。它权重是 (0,2,0)，
-   上面那条普通的 .el-select__wrapper 压不到，不单独写就孤零零留在 12px */
+/* 消费页 size="small" 的年份选择器，权重更高，得单写 */
 .el-select--small .el-select__wrapper {
   font-size: var(--wb-text-sm);
 }
 
-/* 登录 / 注册页 size="large" 的输入框，同为字面 14px。
-   （默认尺寸的 el-input 走 --el-font-size-base，是跟的，不用管。）
-   不补的话这两页会出现"输入框 14px、旁边按钮 16px"的错位 */
+/* 登录 / 注册页 size="large" 的输入框，同为字面 14px */
 .el-input--large {
   font-size: var(--wb-text-base);
 }
 
-/* 这三个的变量声明在组件自己的类上，所以只能写这里 */
+/* 变量声明在组件自己的类上 */
 .el-pagination {
-  --el-pagination-font-size: var(--wb-text-base); /* 页码、上一页/下一页、「共 N 条」 */
+  --el-pagination-font-size: var(--wb-text-base);
 }
 
-/* 弹窗正文。注意表单控件的字号**不来自它** —— 输入框、下拉框、label
-   各自有自己的来源，所以只改这一条并不会让弹窗里的表单变大，
-   反过来漏了这一条也不会让表单变小。它管的是直接写在弹窗正文里的文字。 */
 .el-dialog {
   --el-dialog-content-font-size: var(--wb-text-base);
 }
 
-/* 本项目唯一一个 el-checkbox 在 PlanView:324，而且是**没有 label 的**
-   （自闭合，只有一个勾选框），所以这一条现在看不到任何效果。
-   留着是为了哪天给它加上文字时自动是右边这个尺寸 —— 那正是漏了会出问题的写法 */
 .el-checkbox {
   --el-checkbox-font-size: var(--wb-text-sm);
 }
 
-/* 金额框（消费）与总周数框（学期）右侧的上下箭头，EP 写死 13px */
+/* 金额框 / 总周数框右侧的上下箭头 */
 .el-input-number__increase,
 .el-input-number__decrease {
   font-size: var(--wb-text-sm);
 }
 
-/* 表单校验红字（"请输入用户名"这类）与 show-word-limit 的「0/255」计数器，
-   都是字面 12px */
+/* 校验红字与 show-word-limit 的计数器 */
 .el-form-item__error,
 .el-input .el-input__count,
 .el-textarea .el-input__count {
   font-size: var(--wb-text-xs);
 }
 
-/* 日期选择器的日历数字：EP 是 12px，而面板标题已经是 16px，
-   格子里的日期反倒比标题小一大截 */
+/* 日期面板里的数字 */
 .el-date-table,
 .el-month-table,
 .el-year-table {
   font-size: var(--wb-text-sm);
 }
 
-/* 日期区间控件中间那个「至」 */
 .el-date-editor .el-range-separator {
   font-size: var(--wb-text-base);
 }
 
-/* ElMessage 的 toast 正文 */
+/* 分段控件（按天/回顾、类型、周类型） */
+.el-radio-button__inner {
+  font-size: var(--wb-text-sm);
+}
+
+/* 数据表格比正文小一档：五列 + 固定列宽，17px 会明显挤 */
+.el-table {
+  font-size: var(--wb-text-sm);
+}
+
+/* toast 正文 */
 .el-message__content {
   font-size: var(--wb-text-base);
 }
 
-/* 浮层的兜底字号。本项目实际命中的是消费表格「备注」列的
-   show-overflow-tooltip —— 下拉列表与日历格子各自有更具体的规则，不受它影响 */
+/* 浮层兜底字号 */
 .el-popper {
   font-size: var(--wb-text-sm);
 }
 
-/* EP 的主按钮悬停写死用 light-3（混 30% 白），黑色按钮悬停会变成灰的，
-   有点发飘。这里改成「略微变浅」而不是「变灰」。 */
-.el-button--primary:not(.is-disabled):hover {
-  background-color: var(--wb-primary-hover);
-  border-color: var(--wb-primary-hover);
+/* ============================================================
+ * 三、控件与弹层重皮
+ * ============================================================ */
+
+/* ---------------- Button ---------------- */
+.el-button {
+  --el-button-bg-color: var(--wb-fill);
+  --el-button-text-color: var(--wb-text);
+  --el-button-border-color: transparent;
+  --el-button-hover-bg-color: var(--wb-fill-strong);
+  --el-button-hover-text-color: var(--wb-text);
+  --el-button-hover-border-color: transparent;
+  --el-button-active-bg-color: var(--wb-fill-strong);
+  --el-button-active-text-color: var(--wb-text);
+  --el-button-active-border-color: transparent;
+  --el-button-disabled-bg-color: var(--wb-fill);
+  --el-button-disabled-text-color: var(--wb-text-faint);
+  --el-button-disabled-border-color: transparent;
+  height: var(--wb-control-h);
+  padding: 0 var(--wb-space-5);
+  font-weight: 500;
+  border-radius: var(--wb-radius-sm);
+  transition: background-color var(--wb-duration) var(--wb-ease),
+    transform 80ms ease, opacity var(--wb-duration) var(--wb-ease);
 }
 
-.el-button--primary:not(.is-disabled):active {
-  background-color: var(--wb-primary-active);
-  border-color: var(--wb-primary-active);
+.el-button:active:not(.is-disabled) {
+  transform: scale(0.98);
 }
 
-/* 弹窗宽度写死了 5 处（440 / 420 / 480 / 560px，落在 4 个页面），
-   每一处都比 390px 的手机屏还宽。
-   这里**不逐个改那 5 处 `width` 属性**，而是统一加一条上限 —— 理由有两层：
-     1. 改 5 处是 5 次机会漏一个，且以后新加弹窗还得记得；
-     2. el-dialog 会 teleport 到 body，**scoped 样式本来就不该管它**
-        （那几处写死宽度是模板属性，不受 scoped 影响才一直没出事）。
-   留 32px 是让两侧各空出 16px，否则弹窗会贴着屏幕边。 */
+.el-button--large {
+  height: var(--wb-control-h-lg);
+  padding: 0 var(--wb-space-7);
+  border-radius: var(--wb-radius);
+}
+
+.el-button--primary {
+  --el-button-bg-color: var(--wb-primary-fill);
+  --el-button-text-color: var(--wb-primary-on);
+  --el-button-border-color: transparent;
+  --el-button-hover-bg-color: var(--wb-primary-hover);
+  --el-button-hover-text-color: var(--wb-primary-on);
+  --el-button-hover-border-color: transparent;
+  --el-button-active-bg-color: var(--wb-primary-active);
+  --el-button-active-border-color: transparent;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0));
+  box-shadow: 0 1px 2px rgba(0, 113, 227, 0.28), var(--wb-inner-highlight);
+}
+
+.el-button--danger {
+  --el-button-bg-color: var(--wb-danger-fill);
+  --el-button-text-color: #fff;
+  --el-button-border-color: transparent;
+  --el-button-hover-bg-color: color-mix(in srgb, var(--wb-danger-fill) 86%, var(--wb-shade-mix));
+  --el-button-hover-border-color: transparent;
+  --el-button-active-bg-color: color-mix(in srgb, var(--wb-danger-fill) 78%, #000);
+  --el-button-active-border-color: transparent;
+}
+
+/* 链接按钮：只留文字色，不占胶囊底 */
+.el-button.is-link,
+.el-button.is-text {
+  --el-button-bg-color: transparent;
+  --el-button-text-color: var(--wb-primary-text);
+  --el-button-hover-bg-color: transparent;
+  --el-button-hover-text-color: var(--wb-primary-hover);
+  --el-button-active-bg-color: transparent;
+  --el-button-active-text-color: var(--wb-primary-active);
+  height: auto;
+  min-height: 28px;
+  padding: 2px var(--wb-space-1);
+  box-shadow: none;
+  background-image: none;
+}
+
+.el-button--danger.is-link,
+.el-button--danger.is-text {
+  --el-button-text-color: var(--wb-danger);
+  --el-button-hover-text-color: color-mix(in srgb, var(--wb-danger) 82%, var(--wb-text));
+}
+
+/* ---------------- Input / Textarea / Select / Date ---------------- */
+.el-input__wrapper,
+.el-select__wrapper,
+.el-textarea__inner {
+  background-color: var(--wb-fill);
+  box-shadow: none;
+  border-radius: var(--wb-radius-sm);
+  transition: background-color var(--wb-duration) var(--wb-ease),
+    box-shadow var(--wb-duration) var(--wb-ease);
+}
+
+.el-input__wrapper,
+.el-select__wrapper {
+  min-height: var(--wb-control-h);
+  padding: 0 var(--wb-space-4);
+}
+
+.el-input__wrapper:hover,
+.el-select__wrapper:hover,
+/* 下拉框的悬停态是 EP 用 `.is-hovering:not(.is-focused)`（0,3,0）加的类，
+   不是 :hover —— 只写上面那条的话，鼠标移上去会重新长出一道 1px 内描边 */
+.el-select__wrapper.is-hovering:not(.is-focused) {
+  background-color: var(--wb-fill-strong);
+  box-shadow: none;
+}
+
+.el-select__wrapper.is-disabled {
+  box-shadow: none;
+}
+
+.el-input__wrapper.is-focus,
+.el-select__wrapper.is-focused,
+.el-textarea__inner:focus {
+  background-color: var(--wb-surface-solid);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--wb-primary) 30%, transparent);
+}
+
+.el-input--large .el-input__wrapper,
+.el-select--large .el-select__wrapper {
+  min-height: var(--wb-control-h-lg);
+  border-radius: var(--wb-radius);
+}
+
+.el-textarea__inner {
+  padding: var(--wb-space-4);
+  line-height: var(--wb-line-body);
+}
+
+.el-select__placeholder.is-transparent {
+  color: var(--wb-text-faint);
+}
+
+.el-input-number {
+  width: 100%;
+}
+
+/* 日期区间中间那个「至」 */
+.el-range-editor {
+  min-height: var(--wb-control-h);
+}
+
+/* ---------------- Segmented Control ---------------- */
+/* el-radio-group 的 button 形态：灰底容器 + 白色滑块（iOS 分段控件） */
+.el-radio-group {
+  gap: 0;
+  padding: 2px;
+  background-color: var(--wb-fill);
+  border-radius: var(--wb-radius-sm);
+}
+
+.el-radio-button {
+  /* 这三个变量必须写在 .el-radio-button 上，不能写在 .el-radio-group 上：
+     EP 自己在 `.el-radio-button` 里就把它们定义成了 --el-color-primary，
+     子元素的自身声明会盖掉从父元素继承来的值。 */
+  --el-radio-button-checked-bg-color: var(--wb-segment-thumb);
+  --el-radio-button-checked-text-color: var(--wb-text);
+  --el-radio-button-checked-border-color: transparent;
+
+  border-radius: calc(var(--wb-radius-sm) - 2px);
+}
+
+.el-radio-button__inner {
+  padding: 6px var(--wb-space-4);
+  color: var(--wb-text-secondary);
+  background-color: transparent;
+  border: none;
+  border-radius: calc(var(--wb-radius-sm) - 2px);
+  box-shadow: none;
+  transition: background-color var(--wb-duration) var(--wb-ease),
+    color var(--wb-duration) var(--wb-ease), box-shadow var(--wb-duration) var(--wb-ease);
+}
+
+/* 选择器必须带上 :not(:disabled)：EP 自己的选中规则是
+   `.el-radio-button__original-radio:not(:disabled)+.el-radio-button__inner`
+   （0,4,0）。少写这一段就只有 0,3,0，会被它压回去 —— 表现是分段控件
+   仍然是蓝底白字，而变量那份改法看着像"没生效" */
+.el-radio-button__original-radio:not(:disabled):checked + .el-radio-button__inner,
+.el-radio-button.is-active .el-radio-button__inner {
+  color: var(--wb-text);
+  background-color: var(--wb-segment-thumb);
+  border-color: transparent;
+  box-shadow: var(--wb-shadow-sm);
+}
+
+/* ---------------- Checkbox：iOS Reminders 的圆形勾选 ---------------- */
+.el-checkbox {
+  height: auto;
+  margin-right: 0;
+}
+
+.el-checkbox__inner {
+  width: 22px;
+  height: 22px;
+  background-color: transparent;
+  border: 1.5px solid var(--wb-border-strong);
+  border-radius: 50%;
+  transition: background-color var(--wb-duration) var(--wb-ease),
+    border-color var(--wb-duration) var(--wb-ease);
+}
+
+.el-checkbox__inner::after {
+  top: 3px;
+  left: 7px;
+  width: 4px;
+  height: 9px;
+  border-width: 2px;
+  border-color: var(--wb-primary-on);
+}
+
+.el-checkbox__input.is-checked .el-checkbox__inner,
+.el-checkbox__input.is-indeterminate .el-checkbox__inner {
+  background-color: var(--wb-primary);
+  border-color: var(--wb-primary);
+}
+
+.el-checkbox__input.is-focus .el-checkbox__inner {
+  border-color: var(--wb-primary);
+}
+
+/* ---------------- Dialog / MessageBox ---------------- */
+/* 遮罩只压暗，不做全屏模糊 —— 全屏 backdrop-filter 的开销远大于观感收益 */
+.el-overlay {
+  background-color: rgba(0, 0, 0, 0.28);
+}
+
+html.dark .el-overlay {
+  background-color: rgba(0, 0, 0, 0.55);
+}
+
 .el-dialog {
+  padding: 0;
+  overflow: hidden;
+  /* 窄屏兜底：5 处弹窗的 width 是写死的 420–560px，390px 的视口放不下。
+     统一在这里夹住，不去逐个改那些属性 —— 改 5 处就是 5 次漏掉的机会，
+     而 el-dialog 会 teleport 到 body，scoped 样式本来也管不到它 */
   max-width: calc(100vw - 32px);
+  background: var(--wb-glass-strong);
+  border: 1px solid var(--wb-glass-border);
+  border-radius: var(--wb-radius-xl);
+  box-shadow: var(--wb-shadow-lg), var(--wb-inner-highlight);
+  -webkit-backdrop-filter: var(--wb-blur);
+  backdrop-filter: var(--wb-blur);
 }
 
-/* EP 默认用红色星号标「必填」，取色是 --el-color-danger。
-   在一套黑白灰里，那是整张页面上唯一的高饱和色，视线全被它拽走。
-   这里改成**只标可选、不标必填**：必填项不加符号，可选项在 label 里
-   写明「（可选）」（见 RegisterView 的「昵称（可选）」）。
+.el-dialog__header {
+  padding: var(--wb-space-7) var(--wb-space-7) 0;
+  margin: 0;
+  text-align: center;
+}
 
-   选择器要和 EP 逐字对齐 —— 它的规则带了 .asterisk-left / .asterisk-right，
-   少抄一个类权重就不够，覆盖会被压回去。:before/:after 两种位置都写上，
-   是因为星号位置可配，只覆盖默认的那种会在别人改动配置时静默失效。 */
+.el-dialog__title {
+  font-size: var(--wb-text-lg);
+  font-weight: 600;
+  line-height: var(--wb-line-title);
+  color: var(--wb-text);
+}
+
+.el-dialog__headerbtn {
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  background-color: var(--wb-fill);
+  border-radius: 50%;
+  transition: background-color var(--wb-duration) var(--wb-ease);
+}
+
+.el-dialog__headerbtn:hover {
+  background-color: var(--wb-fill-strong);
+}
+
+.el-dialog__headerbtn .el-dialog__close {
+  color: var(--wb-text-secondary);
+}
+
+.el-dialog__body {
+  padding: var(--wb-space-5) var(--wb-space-7);
+  color: var(--wb-text);
+}
+
+.el-dialog__footer {
+  padding: 0 var(--wb-space-7) var(--wb-space-7);
+}
+
+/* 弹窗底部的按钮是 iOS sheet 的样子：胶囊，不是圆角矩形 */
+.el-dialog__footer .el-button,
+.el-message-box__btns .el-button {
+  border-radius: var(--wb-radius-pill);
+  padding: 0 var(--wb-space-6);
+}
+
+.el-message-box {
+  padding: var(--wb-space-7);
+  background: var(--wb-glass-strong);
+  border: 1px solid var(--wb-glass-border);
+  border-radius: var(--wb-radius-xl);
+  box-shadow: var(--wb-shadow-lg), var(--wb-inner-highlight);
+  -webkit-backdrop-filter: var(--wb-blur);
+  backdrop-filter: var(--wb-blur);
+}
+
+.el-message-box__title {
+  font-size: var(--wb-text-lg);
+  font-weight: 600;
+}
+
+.el-message-box__content {
+  color: var(--wb-text-secondary);
+  font-size: var(--wb-text-sm);
+}
+
+/* ---------------- Popper / Dropdown / Tooltip ---------------- */
+.el-popper,
+.el-popper.is-light {
+  color: var(--wb-text);
+  background: var(--wb-glass-strong);
+  border: 1px solid var(--wb-glass-border);
+  border-radius: var(--wb-radius);
+  box-shadow: var(--wb-shadow-md), var(--wb-inner-highlight);
+  -webkit-backdrop-filter: var(--wb-blur);
+  backdrop-filter: var(--wb-blur);
+}
+
+.el-popper.is-light .el-popper__arrow::before {
+  background: var(--wb-glass-strong);
+  border-color: var(--wb-glass-border);
+}
+
+.el-popper.is-dark {
+  border-radius: var(--wb-radius-xs);
+}
+
+.el-select-dropdown__item {
+  height: 36px;
+  margin: 2px var(--wb-space-2);
+  padding: 0 var(--wb-space-3);
+  line-height: 36px;
+  border-radius: var(--wb-radius-xs);
+}
+
+.el-select-dropdown__item.is-hovering {
+  background-color: var(--wb-fill);
+}
+
+.el-select-dropdown__item.is-selected {
+  /* 选中项是 15–17px 的文字，用 --wb-primary-text 才过 AA；
+     #007AFF 只留给图标、焦点环和图表 */
+  color: var(--wb-primary-text);
+  font-weight: 500;
+}
+
+.el-picker-panel {
+  color: var(--wb-text);
+  background: transparent;
+  border: none;
+}
+
+.el-date-table td.available:hover {
+  color: var(--wb-primary);
+}
+
+.el-date-table td.current:not(.disabled) .el-date-table-cell__text,
+.el-date-table td.current:not(.disabled) span {
+  color: var(--wb-primary-on);
+  /* 实心底用 --wb-primary-fill：白字压在 #007AFF 上只有 4.02:1，
+     换到 #0071e3 是 4.6:1，正好过 AA */
+  background-color: var(--wb-primary-fill);
+}
+
+/* ---------------- 表单：只标可选，不标必填 ---------------- */
+/* EP 默认用红色星号标「必填」。必填项不加符号，可选项在 label 里写明
+   「（可选）」（见 RegisterView）。选择器要和 EP 逐字对齐 ——
+   它的规则带了 `.asterisk-left / .asterisk-right` 与 `.is-no-asterisk`，
+   少抄一个权重就不够，覆盖会被静默压回去；:before/:after 两种位置都写，
+   是因为星号位置可配。 */
 .el-form-item.is-required:not(.is-no-asterisk).asterisk-left > .el-form-item__label::before,
 .el-form-item.is-required:not(.is-no-asterisk).asterisk-left > .el-form-item__label-wrap > .el-form-item__label::before,
 .el-form-item.is-required:not(.is-no-asterisk).asterisk-right > .el-form-item__label::after,
@@ -208,8 +616,80 @@
   content: none;
 }
 
+/* ---------------- Table ---------------- */
+/* 表格底用不透明表面：数据行压在玻璃上会让对比度随壁纸明暗漂移。
+   颜色变量声明在上面的 :root / html.dark 块里（EP 的深色变量权重更高）。 */
+.el-table {
+  background: var(--wb-surface-solid);
+}
+
+.el-table th.el-table__cell {
+  padding: var(--wb-space-3) 0;
+  font-size: var(--wb-text-xs);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  border-bottom: 1px solid var(--wb-border-strong);
+}
+
+.el-table td.el-table__cell {
+  padding: var(--wb-space-4) 0;
+  border-bottom: 1px solid var(--wb-hairline);
+}
+
+.el-table__inner-wrapper::before {
+  display: none;
+}
+
+.el-table--enable-row-hover .el-table__body tr:hover > td.el-table__cell {
+  background-color: var(--wb-primary-soft);
+}
+
+/* ---------------- Pagination ---------------- */
+.el-pagination {
+  --el-pagination-button-bg-color: transparent;
+  --el-pagination-button-disabled-bg-color: transparent;
+  --el-pagination-hover-color: var(--wb-primary);
+  --el-pagination-bg-color: transparent;
+}
+
+.el-pagination button,
+.el-pager li {
+  min-width: 30px;
+  height: 30px;
+  line-height: 30px;
+  color: var(--wb-text-secondary);
+  background: transparent;
+  border-radius: var(--wb-radius-xs);
+}
+
+.el-pager li.is-active {
+  color: var(--wb-primary-on);
+  background-color: var(--wb-primary-fill);
+}
+
+.el-pager li:hover {
+  color: var(--wb-primary);
+}
+
+/* ---------------- Message / Loading ---------------- */
+.el-message {
+  padding: var(--wb-space-3) var(--wb-space-5);
+  background: var(--wb-glass-strong);
+  border: 1px solid var(--wb-glass-border);
+  border-radius: var(--wb-radius);
+  box-shadow: var(--wb-shadow-md);
+  -webkit-backdrop-filter: var(--wb-blur);
+  backdrop-filter: var(--wb-blur);
+}
+
+.el-loading-mask {
+  background-color: color-mix(in srgb, var(--wb-bg) 72%, transparent);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
 /* ============================================================
- * 二、基础重置
+ * 四、基础重置与壁纸
  * ============================================================ */
 *,
 *::before,
@@ -223,14 +703,23 @@ body,
   height: 100%;
 }
 
+/*
+ * 壁纸：三段极淡的径向光。不是为了装饰 —— 玻璃材质需要有东西可折射，
+ * 纯色背景上 backdrop-filter 看不出来。alpha 压得很低，不干扰正文。
+ * background-attachment: fixed 让内容区滚动时光斑不动，像一张桌面壁纸。
+ */
 body {
   margin: 0;
   font-family: var(--wb-font-family);
   font-size: var(--wb-text-base);
-  line-height: 1.5;
+  line-height: var(--wb-line-body);
   color: var(--wb-text);
   background-color: var(--wb-bg);
-  /* 让字重看起来更细，是这个风格观感的一部分 */
+  background-image:
+    radial-gradient(1100px 760px at 12% -8%, var(--wb-bg-glow-1), transparent 62%),
+    radial-gradient(900px 640px at 102% 4%, var(--wb-bg-glow-2), transparent 58%),
+    radial-gradient(820px 620px at 50% 108%, var(--wb-bg-glow-3), transparent 60%);
+  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -248,29 +737,109 @@ a {
   text-decoration: none;
 }
 
-/* ============================================================
- * 三、跨页面复用的小样式
- * ============================================================ */
-
-/* 全站的卡片外观：白底 + 1px 细线 + 小圆角，**没有投影**。
-   层次靠描边和留白拉开，不靠阴影堆。 */
-.wb-card {
-  background-color: var(--wb-surface);
-  border: 1px solid var(--wb-border);
-  border-radius: var(--wb-radius);
+::selection {
+  background-color: var(--wb-primary-soft);
 }
 
-/* 页面外壳。每个工作台页面都是
-     .wb-page > .wb-page-header > (.wb-title + .wb-subtitle)
-   这四条以前在 7 个视图里各抄了一份（`.page` / `.title` / `.subtitle` 逐字相同，
-   `.page-header` 有 6 份相同）。抄 7 份的代价平时看不出来，一到**窄屏适配**
-   就露出来了 —— 光改 padding 就要改 7 个文件，漏一个就是"这一页手机上还是老的"。
-   所以先收成一处，响应式规则随之也只写一处（见本文件末尾）。
+/* 键盘焦点：只在 :focus-visible 时出现，鼠标点击不闪 */
+:where(a, button, [role='button'], [tabindex]):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--wb-primary) 40%, transparent);
+  outline-offset: 2px;
+}
 
-   为什么不直接沿用 `.page` 这个类名：Vue 的 `scoped` 会把视图里的 `.page`
-   编译成 `.page[data-v-xxx]`（权重 0,2,0），全局的 `.page`（0,1,0）压不过它，
-   只能上 `!important` —— 那是更糟的选择。所以改用带 `wb-` 前缀的类名
-   （与上面 `.wb-card` 同一套约定），各视图模板跟着改名。 */
+/* iOS 风格细滚动条。轨道透明，滑块只在滚动时可见 */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--wb-border);
+  background-clip: content-box;
+  border: 3px solid transparent;
+  border-radius: var(--wb-radius-pill);
+}
+
+/* ============================================================
+ * 五、跨页面复用的外壳
+ * ============================================================ */
+
+/* 品牌标：侧栏与登录页各用一次，样式只留这一份。
+   蓝色渐变 + 内高光，读起来像 iOS 主屏上的 App 图标 */
+.wb-brand-mark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  font-size: var(--wb-text-base);
+  font-weight: 600;
+  color: #fff;
+  background-image: linear-gradient(180deg, #329bff, #0071e3);
+  border-radius: var(--wb-radius-sm);
+  box-shadow: 0 1px 3px rgba(0, 113, 227, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.wb-brand-name {
+  font-size: var(--wb-text-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* 登录 / 注册共用的表单排布。两个视图里原本各抄了一份，字节完全相同 */
+.auth-form .el-form-item {
+  margin-bottom: var(--wb-space-5);
+}
+
+/* label 收小一档、降为次级色，让输入框本身成为视觉主体 */
+.auth-form .el-form-item__label {
+  padding-bottom: var(--wb-space-2);
+  font-size: var(--wb-text-sm);
+  line-height: 1.4;
+  color: var(--wb-text-secondary);
+}
+
+.auth-form .submit {
+  width: 100%;
+  margin-top: var(--wb-space-2);
+  border-radius: var(--wb-radius-pill);
+}
+
+/*
+ * 内容卡片：半透明常规材质 + 一次轻模糊。**不逐块上重玻璃** ——
+ * 卡片面积大、数量多，24px 的 blur 在滚动时会明显掉帧。
+ * 不透明底色留给课程格子、表格这类需要遮挡的内容。
+ */
+/* 卡片**不做** backdrop-filter：数量多、面积大，滚动时每个都在重新采样，
+   在集显机器上是最先掉帧的地方。半透明底 + 上沿高光已经足够读成玻璃。 */
+.wb-card {
+  position: relative;
+  background: var(--wb-surface);
+  border: 1px solid var(--wb-glass-border);
+  border-radius: var(--wb-radius-lg);
+  box-shadow: var(--wb-shadow-sm), var(--wb-inner-highlight);
+}
+
+/* 不支持半透明渲染 / 系统要求降低透明度时，退回实色，保证可读 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .wb-card {
+    background: var(--wb-surface-solid);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .wb-card,
+  .wb-page-header {
+    background: var(--wb-surface-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 .wb-page {
   max-width: var(--wb-content-max);
   padding: 40px;
@@ -280,40 +849,71 @@ a {
 .wb-title {
   font-size: var(--wb-text-2xl);
   font-weight: 600;
+  line-height: var(--wb-line-title);
   letter-spacing: -0.02em;
 }
 
 .wb-subtitle {
-  margin-top: 8px;
+  margin-top: var(--wb-space-2);
   font-size: var(--wb-text-sm);
   color: var(--wb-text-muted);
 }
 
-/* 标题块在左、操作按钮在右。**默认不换行** —— 桌面端宽度够，换行反而会让
-   按钮跑到标题下面去。窄屏才允许换行（见下方 @media）。 */
 .wb-page-header {
   display: flex;
-  gap: 16px;
+  gap: var(--wb-space-5);
   align-items: flex-start;
   justify-content: space-between;
-  margin-bottom: 28px;
+  margin-bottom: var(--wb-space-7);
+}
+
+/*
+ * 桌面端把页头做成浮起的玻璃条：滚动时标题和「新建」始终在手边。
+ * 窄屏不粘 —— 390px 的高度经不起一条常驻横条。
+ * 负 margin 让它从 .wb-page 的 40px 内边距里探出去一点，像一块悬浮玻璃。
+ */
+@media (min-width: 769px) {
+  .wb-page > .wb-page-header {
+    position: sticky;
+    top: 12px;
+    z-index: 20;
+    margin-bottom: var(--wb-space-6);
+    padding: 12px 16px;
+    background: var(--wb-glass);
+    border: 1px solid var(--wb-glass-border);
+    border-radius: var(--wb-radius-lg);
+    box-shadow: var(--wb-shadow-sm), var(--wb-inner-highlight);
+    -webkit-backdrop-filter: var(--wb-blur);
+    backdrop-filter: var(--wb-blur);
+  }
 }
 
 /* ============================================================
- * 窄屏（≤768px）
+ * 六、窄屏（≤768px）
  *
- * 断点全站只有这一个。769–1024px 内容区还有 500px 以上，各页自己的横向
- * 滚动已经够用，不再多设一档 —— 断点多了，每加一个页面都要想"它落在哪一档"。
+ * 断点全站只有这一个。769–1024px 内容区还有 500px 以上，
+ * 各页自己的横向滚动已经够用，不再多设一档。
  * ============================================================ */
 @media (max-width: 768px) {
-  /* 四边 40px 在 390px 的屏幕上要吃掉 80px，收到 16px */
   .wb-page {
     padding: 20px 16px;
   }
 
-  /* 标题块 + 右侧按钮组（「新建」「记一笔」之类）在窄屏要能换行，
-     否则那一行会把容器撑破，按钮被挤到看不见的地方 */
   .wb-page-header {
     flex-wrap: wrap;
+  }
+}
+
+/* ============================================================
+ * 七、无障碍
+ * ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
   }
 }

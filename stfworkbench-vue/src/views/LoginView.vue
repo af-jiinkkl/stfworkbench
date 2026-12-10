@@ -100,21 +100,4 @@ async function handleSubmit(): Promise<void> {
   </AuthLayout>
 </template>
 
-<style scoped>
-.auth-form :deep(.el-form-item) {
-  margin-bottom: 16px;
-}
-
-/* label 收小一档、降为次级色，让输入框本身成为视觉主体 */
-.auth-form :deep(.el-form-item__label) {
-  padding-bottom: 6px;
-  font-size: var(--wb-text-sm);
-  line-height: 1.4;
-  color: var(--wb-text-secondary);
-}
-
-.submit {
-  width: 100%;
-  margin-top: 6px;
-}
-</style>
+<!-- .auth-form 的排布在 styles/index.css：登录 / 注册两页共用一份 -->

@@ -1006,24 +1006,24 @@ async function removeSemester(): Promise<void> {
 
 /* ---------- 工具栏 ---------- */
 .panel {
-  padding: 16px 20px;
+  padding: var(--wb-space-5) var(--wb-space-6);
 }
 
 .toolbar {
-  margin-bottom: 16px;
+  margin-bottom: var(--wb-space-4);
 }
 
 .toolbar-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--wb-space-2);
   align-items: center;
 }
 
 .toolbar-row + .toolbar-row {
-  padding-top: 12px;
-  margin-top: 12px;
-  border-top: 1px solid var(--wb-border);
+  padding-top: var(--wb-space-3);
+  margin-top: var(--wb-space-3);
+  border-top: 1px solid var(--wb-hairline);
 }
 
 .toolbar-label {
@@ -1031,8 +1031,9 @@ async function removeSemester(): Promise<void> {
   color: var(--wb-text-muted);
 }
 
+/* 字号抬到 17 之后 220px 会把"（共 18 周）"截掉，放宽而不是缩字 */
 .semester-select {
-  width: 220px;
+  width: 260px;
 }
 
 .week-badge {
@@ -1063,7 +1064,7 @@ async function removeSemester(): Promise<void> {
 
 /* ---------- 空状态 ---------- */
 .empty-panel {
-  padding: 48px 20px;
+  padding: var(--wb-space-8) var(--wb-space-6);
   text-align: center;
 }
 
@@ -1073,14 +1074,14 @@ async function removeSemester(): Promise<void> {
 }
 
 .empty-hint {
-  margin: 8px 0 20px;
+  margin: var(--wb-space-2) 0 var(--wb-space-5);
   font-size: var(--wb-text-sm);
   color: var(--wb-text-muted);
 }
 
 /* ---------- 网格 ---------- */
 .grid-panel {
-  padding: 16px 20px 20px;
+  padding: var(--wb-space-4) var(--wb-space-5) var(--wb-space-5);
 }
 
 /* 窄屏时横向滚动，而不是把 7 列压扁到看不清 */
@@ -1097,17 +1098,19 @@ async function removeSemester(): Promise<void> {
   grid-template-rows: auto repeat(6, minmax(76px, auto));
   gap: 1px;
   min-width: 760px;
-  background-color: var(--wb-border);
-  border: 1px solid var(--wb-border);
+  background-color: var(--wb-hairline);
+  border: 1px solid var(--wb-hairline);
   border-radius: var(--wb-radius);
 }
 
+/* 格子底色必须是**不透明**的。桌面端看着差别不大，但窄屏下 `.band` 是
+   sticky 钉在左边的 —— 半透明底会让横向滚过去的课块从这一列底下透出来。 */
 .corner,
 .day-head,
 .band,
 .slot,
 .block {
-  background-color: var(--wb-surface);
+  background-color: var(--wb-surface-solid);
 }
 
 /* ---------- 表头 ---------- */
@@ -1130,9 +1133,10 @@ async function removeSemester(): Promise<void> {
   color: var(--wb-text-muted);
 }
 
-/* 今天那一列：整块淡色底 + 一个角标，不改变字号，免得表头高低不齐 */
+/* 今天那一列：整块淡色底 + 一个角标，不改变字号，免得表头高低不齐。
+   底色用 color-mix 混进不透明表面，不用半透明的 --wb-primary-soft —— 理由同上 */
 .day-head.is-today {
-  background-color: var(--wb-primary-soft);
+  background-color: color-mix(in srgb, var(--wb-primary) 10%, var(--wb-surface-solid));
 }
 
 .day-head.is-today .day-name,
@@ -1142,7 +1146,7 @@ async function removeSemester(): Promise<void> {
 
 .day-today-tag {
   font-size: var(--wb-text-xs);
-  color: var(--wb-primary);
+  color: var(--wb-primary-text);
 }
 
 /* ---------- 时段带 ---------- */
@@ -1169,11 +1173,11 @@ async function removeSemester(): Promise<void> {
 /* ---------- 底格 ---------- */
 .slot {
   cursor: pointer;
-  transition: background-color 0.12s ease;
+  transition: background-color var(--wb-duration) var(--wb-ease);
 }
 
 .slot:hover {
-  background-color: var(--wb-surface-hover);
+  background-color: var(--wb-primary-soft);
 }
 
 /* 已经有课的格子不响应悬停、也不可点 —— 点上去只会走进"新增"，
@@ -1183,7 +1187,7 @@ async function removeSemester(): Promise<void> {
 }
 
 .slot.is-taken:hover {
-  background-color: var(--wb-surface);
+  background-color: var(--wb-surface-solid);
 }
 
 /* ---------- 课块 ---------- */
@@ -1195,14 +1199,15 @@ async function removeSemester(): Promise<void> {
   flex-direction: column;
   gap: 1px;
   justify-content: center;
-  padding: 6px 8px;
-  margin: 2px;
+  padding: 8px 10px;
+  margin: 3px;
   overflow: hidden;
   cursor: pointer;
-  background-color: var(--wb-primary-soft);
+  /* 同样是混进不透明表面：课块压在底格上，两层半透明叠起来颜色会发灰 */
+  background-color: color-mix(in srgb, var(--wb-primary) 12%, var(--wb-surface-solid));
   border-left: 3px solid var(--wb-primary);
   border-radius: var(--wb-radius-sm);
-  transition: background-color 0.12s ease;
+  transition: background-color var(--wb-duration) var(--wb-ease);
 }
 
 /* 悬停只加深左侧那道竖条，不换底色：换底色会让整块课在网格里
@@ -1239,7 +1244,7 @@ async function removeSemester(): Promise<void> {
    看上去像没选上（见 AnniversaryView 的 .date-row，同一个坑） */
 .range-row {
   display: flex;
-  gap: 8px;
+  gap: var(--wb-space-2);
   align-items: center;
   width: 100%;
 }
@@ -1278,7 +1283,7 @@ async function removeSemester(): Promise<void> {
 }
 
 .empty {
-  padding: 20px 0 4px;
+  padding: var(--wb-space-5) 0 var(--wb-space-1);
   font-size: var(--wb-text-sm);
   color: var(--wb-text-muted);
   text-align: center;
@@ -1312,6 +1317,19 @@ async function removeSemester(): Promise<void> {
 
   .semester-select {
     width: 100%;
+  }
+
+  /* 周次行在 262px 的卡片内容区里："上一周 + 第 N 周 + 下一周"放不下。
+     按 DOM 顺序排的话，被挤到第二行的会是"下一周"，周次反倒孤零零挂在
+     第一行右侧，看着像排坏了。让周次自己独占第一行（order 提到最前 +
+     basis 100%），两个翻周按钮并列到第二行 —— 它们加起来 184px，放得下。 */
+  .week-row {
+    justify-content: center;
+  }
+
+  .week-badge {
+    flex-basis: 100%;
+    order: -1;
   }
 }
 </style>

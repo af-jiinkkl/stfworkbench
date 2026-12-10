@@ -1,7 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import type { Component } from 'vue'
 import { RouterLink } from 'vue-router'
-import { Check } from '@element-plus/icons-vue'
+import {
+  Calendar,
+  Check,
+  Memo,
+  Notebook,
+  Present,
+  Reading,
+  Wallet,
+} from '@element-plus/icons-vue'
 import * as dashboardApi from '@/api/dashboardApi'
 import UpcomingAnniversaryList from '@/components/UpcomingAnniversaryList.vue'
 import { useUserStore } from '@/store/user'
@@ -102,6 +111,8 @@ const greeting = computed(() => {
 interface HomeModule {
   label: string
   desc: string
+  /** 与侧边栏同一套图标，放在 tint 圆角方块里 */
+  icon: Component
   /**
    * 模块的路由地址，卡片因此可点。当前 6 个模块都已给出。
    *
@@ -132,6 +143,7 @@ const modules = computed<HomeModule[]>(() => {
     {
       label: '每日计划',
       desc: '今天的待办与完成情况',
+      icon: Calendar,
       to: '/plan',
       // 一条都没有时说"还没有安排"而不是"已完成 0 / 0" —— 后者像是出了错
       meta: plan && plan.total ? `今日 ${plan.completed} / ${plan.total}` : '今天还没有安排',
@@ -139,6 +151,7 @@ const modules = computed<HomeModule[]>(() => {
     {
       label: '生日纪念日',
       desc: '重要日子与倒数提醒',
+      icon: Present,
       to: '/anniversary',
       // 没有临近日子时不给数字，空着比"0 条临近"自然
       meta: upcoming.value.length ? `${upcoming.value.length} 条临近` : undefined,
@@ -146,12 +159,14 @@ const modules = computed<HomeModule[]>(() => {
     {
       label: '备忘录',
       desc: '随手记下的碎片',
+      icon: Memo,
       to: '/memo',
       meta: dashboard.value ? `共 ${dashboard.value.memoCount} 条` : undefined,
     },
     {
       label: '每日消费',
       desc: '当天花了多少、花在哪',
+      icon: Wallet,
       to: '/expense',
       // 0 是一个**有意义**的数字（今天确实还没花钱），所以照实显示，
       // 不像生日那样留空。这里显示"¥0.00"是对的，空着反而像没取到数据
@@ -160,6 +175,7 @@ const modules = computed<HomeModule[]>(() => {
     {
       label: '课程表',
       desc: '每周课程安排',
+      icon: Notebook,
       to: '/course',
       // "今天没课"要说出来：它是个有用的答案（今天自由），
       // 但没课时**不占一整块面板**，所以只有这条小字（见下面今日课程那块）
@@ -170,6 +186,7 @@ const modules = computed<HomeModule[]>(() => {
     {
       label: '每日新闻',
       desc: '每天值得一读的几条',
+      icon: Reading,
       to: '/news',
       // 这里**不给条数**：聚合只带回来前几条，写"今日 5 条"会与
       // 新闻页上那个真实条数对不上 —— 而首页的数字没人会去核。
@@ -392,9 +409,14 @@ const modules = computed<HomeModule[]>(() => {
         :class="{ 'is-link': mod.to }"
       >
         <div class="module-head">
-          <h2 class="module-title">
-            {{ mod.label }}
-          </h2>
+          <span class="module-ident">
+            <span class="module-icon">
+              <el-icon><component :is="mod.icon" /></el-icon>
+            </span>
+            <h2 class="module-title">
+              {{ mod.label }}
+            </h2>
+          </span>
           <span
             v-if="!mod.to"
             class="module-tag"
@@ -423,24 +445,24 @@ const modules = computed<HomeModule[]>(() => {
    所以**不**用共用的 .wb-page-header（那是 space-between 的 flex 行，
    套上会让标题块收缩到内容宽度，桌面端看得见）。只留一个下边距即可。 */
 .page-header {
-  margin-bottom: 28px;
+  margin-bottom: var(--wb-space-7);
 }
 
 /* ---------- 今日计划 ---------- */
 .panel {
-  padding: 8px 20px 18px;
-  margin-bottom: 16px;
+  padding: var(--wb-space-5) var(--wb-space-6) var(--wb-space-6);
+  margin-bottom: var(--wb-space-5);
 }
 
 .panel-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding: 12px 0;
+  padding: var(--wb-space-3) 0 var(--wb-space-4);
 }
 
 .panel-title {
-  font-size: var(--wb-text-base);
+  font-size: var(--wb-text-lg);
   font-weight: 600;
 }
 
@@ -455,28 +477,29 @@ const modules = computed<HomeModule[]>(() => {
 }
 
 .panel-more:hover {
-  color: var(--wb-text-secondary);
+  color: var(--wb-primary-text);
 }
 
 /* 卡片右上角的一撮：数字 + 出口。包一层是为了让 .panel-head 的
    space-between 只面对"标题"和"右侧这一撮"两项 */
 .head-right {
   display: flex;
-  gap: 10px;
+  gap: var(--wb-space-3);
   align-items: baseline;
 }
 
 .progress {
-  height: 2px;
+  height: 3px;
   overflow: hidden;
-  background-color: var(--wb-border);
-  border-radius: 1px;
+  background-color: var(--wb-fill);
+  border-radius: var(--wb-radius-pill);
 }
 
 .progress-fill {
   height: 100%;
   background-color: var(--wb-primary);
-  transition: width 0.2s ease;
+  border-radius: inherit;
+  transition: width 0.2s var(--wb-ease);
 }
 
 .task-list {
@@ -489,11 +512,11 @@ const modules = computed<HomeModule[]>(() => {
    两处都能改的话，同一件事就有两个入口，出问题时不知道是哪边写的 */
 .task {
   display: flex;
-  gap: 10px;
+  gap: var(--wb-space-3);
   align-items: center;
-  min-height: 32px;
-  padding: 4px 0;
-  border-bottom: 1px solid var(--wb-border);
+  min-height: 40px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--wb-hairline);
 }
 
 .task:last-child {
@@ -514,22 +537,22 @@ const modules = computed<HomeModule[]>(() => {
   text-decoration: line-through;
 }
 
-/* 方框 16px、里面的勾 13px，两个数都**故意**不接字号阶。
-   内容区只有 16 − 2（边框）= 14px，而 --wb-text-sm 已经是 15px ——
-   把 13px 换成那个 token，勾会溢出方框。改这里时两个数要一起算。 */
+/* 圆形勾选圈，尺寸不接字号阶：圈内要塞下 12px 的勾，和正文 token 无关 */
 .task-mark {
   display: grid;
+  flex-shrink: 0;
   place-items: center;
-  width: 16px;
-  height: 16px;
-  font-size: 13px;
-  color: var(--wb-text-secondary);
-  border: 1px solid var(--wb-border-strong);
-  border-radius: var(--wb-radius-sm);
+  width: 20px;
+  height: 20px;
+  font-size: 12px;
+  color: var(--wb-primary-on);
+  border: 1.5px solid var(--wb-border-strong);
+  border-radius: 50%;
 }
 
 .task.is-done .task-mark {
-  background-color: var(--wb-primary-soft);
+  background-color: var(--wb-primary);
+  border-color: var(--wb-primary);
 }
 
 .empty {
@@ -539,7 +562,7 @@ const modules = computed<HomeModule[]>(() => {
 }
 
 .link {
-  color: var(--wb-text-secondary);
+  color: var(--wb-primary-text);
   text-decoration: underline;
 }
 
@@ -551,7 +574,7 @@ const modules = computed<HomeModule[]>(() => {
 }
 
 .more:hover {
-  color: var(--wb-text-secondary);
+  color: var(--wb-primary-text);
 }
 
 /* ---------- 今日课程 ---------- */
@@ -563,11 +586,11 @@ const modules = computed<HomeModule[]>(() => {
 
 .course {
   display: flex;
-  gap: 10px;
+  gap: var(--wb-space-3);
   align-items: center;
-  min-height: 32px;
-  padding: 4px 0;
-  border-bottom: 1px solid var(--wb-border);
+  min-height: 40px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--wb-hairline);
 }
 
 .course:last-child {
@@ -577,8 +600,9 @@ const modules = computed<HomeModule[]>(() => {
 /* 节次是这一行里唯一"定宽可比"的东西，给固定宽度让课名上下对齐 */
 .course-time {
   flex-shrink: 0;
-  width: 72px;
+  width: 76px;
   font-size: var(--wb-text-xs);
+  font-variant-numeric: tabular-nums;
   color: var(--wb-text-muted);
 }
 
@@ -599,21 +623,21 @@ const modules = computed<HomeModule[]>(() => {
 
 /* ---------- 即将到来 ---------- */
 .soon-panel {
-  padding: 16px 20px 18px;
-  margin-bottom: 16px;
+  padding: var(--wb-space-5) var(--wb-space-6) var(--wb-space-5);
+  margin-bottom: var(--wb-space-5);
 }
 
 .soon-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding-bottom: 10px;
-  margin-bottom: 4px;
-  border-bottom: 1px solid var(--wb-border);
+  padding-bottom: var(--wb-space-3);
+  margin-bottom: var(--wb-space-1);
+  border-bottom: 1px solid var(--wb-hairline);
 }
 
 .soon-title {
-  font-size: var(--wb-text-base);
+  font-size: var(--wb-text-lg);
   font-weight: 600;
 }
 
@@ -623,7 +647,7 @@ const modules = computed<HomeModule[]>(() => {
 }
 
 .soon-more:hover {
-  color: var(--wb-text-secondary);
+  color: var(--wb-primary-text);
 }
 
 /* ---------- 每日新闻 ---------- */
@@ -635,11 +659,11 @@ const modules = computed<HomeModule[]>(() => {
 
 .news {
   display: flex;
-  gap: 10px;
+  gap: var(--wb-space-3);
   align-items: center;
-  min-height: 32px;
-  padding: 4px 0;
-  border-bottom: 1px solid var(--wb-border);
+  min-height: 40px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--wb-hairline);
 }
 
 .news:last-child {
@@ -658,7 +682,7 @@ const modules = computed<HomeModule[]>(() => {
 }
 
 a.news-title:hover {
-  color: var(--wb-text-secondary);
+  color: var(--wb-primary-text);
   text-decoration: underline;
 }
 
@@ -670,26 +694,27 @@ a.news-title:hover {
 .news-meta {
   display: flex;
   flex-shrink: 0;
-  gap: 10px;
+  gap: var(--wb-space-3);
   align-items: baseline;
   font-size: var(--wb-text-xs);
+  font-variant-numeric: tabular-nums;
   color: var(--wb-text-muted);
 }
 
 /* ---------- 模块总览 ---------- */
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(216px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--wb-space-4);
 }
 
 .module {
-  padding: 16px;
-  transition: border-color 0.12s ease, background-color 0.12s ease;
+  padding: var(--wb-space-5);
+  transition: border-color var(--wb-duration) var(--wb-ease),
+    background-color var(--wb-duration) var(--wb-ease);
 }
 
-/* 已实现的模块：悬停时描边加深，给出"这个能点"的反馈。
-   不做位移和投影 —— 那套在这个风格里太吵 */
+/* 已实现的模块：悬停加深底色与描边即可，不做位移和投影 */
 .module.is-link:hover {
   background-color: var(--wb-surface-hover);
   border-color: var(--wb-border-strong);
@@ -702,43 +727,64 @@ a.news-title:hover {
 }
 
 .module.is-link:hover .module-go {
-  color: var(--wb-text-secondary);
+  color: var(--wb-primary-text);
 }
 
 .module-head {
   display: flex;
-  gap: 8px;
+  gap: var(--wb-space-3);
   align-items: center;
   justify-content: space-between;
 }
 
-.module-title {
-  font-size: var(--wb-text-base);
-  font-weight: 500;
+.module-ident {
+  display: flex;
+  gap: var(--wb-space-3);
+  align-items: center;
+  min-width: 0;
 }
 
-/* 标签用次级色而非弱化色：它坐在 --wb-primary-soft 的浅灰底上，
-   同一个 --wb-text-muted 在白底上是 4.8:1，到这里只剩 4.4:1，掉出 AA。
-   而且 12px 的小字本就比正文更需要对比度 —— 短标签比长段落深一档是对的层次。 */
-.module-tag {
+/* 像 iOS 设置的图标：32px tint 圆角方块里放一个线性图标 */
+.module-icon {
+  display: grid;
   flex-shrink: 0;
-  padding: 2px 7px;
-  font-size: var(--wb-text-xs);
-  color: var(--wb-text-secondary);
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  font-size: 17px;
+  color: var(--wb-primary-text);
   background-color: var(--wb-primary-soft);
   border-radius: var(--wb-radius-sm);
 }
 
+.module-title {
+  overflow: hidden;
+  font-size: var(--wb-text-base);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 标签坐在蓝色 tint 上，文字用同色系深蓝，保证对比度 */
+.module-tag {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  font-size: var(--wb-text-xs);
+  color: var(--wb-primary-text);
+  background-color: var(--wb-primary-soft);
+  border-radius: var(--wb-radius-pill);
+}
+
 .module-desc {
-  margin-top: 8px;
+  margin-top: var(--wb-space-3);
   font-size: var(--wb-text-sm);
-  line-height: 1.5;
+  line-height: 1.45;
   color: var(--wb-text-muted);
 }
 
 /* 实时数字单独一行，比说明深一档 —— 它是这张卡片上真正在说话的东西 */
 .module-meta {
-  margin-top: 6px;
+  margin-top: var(--wb-space-2);
   font-size: var(--wb-text-sm);
   font-weight: 500;
   color: var(--wb-text-secondary);

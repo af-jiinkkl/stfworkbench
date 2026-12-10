@@ -399,14 +399,14 @@ onMounted(load)
 
 /* ---------- 卡片 ---------- */
 .panel {
-  padding: 16px 20px 20px;
+  padding: var(--wb-space-5) var(--wb-space-6) var(--wb-space-6);
 }
 
 /* ---------- 搜索 ---------- */
 .search-row {
   display: flex;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: var(--wb-space-2);
+  margin-bottom: var(--wb-space-3);
 }
 
 /* el-input 默认宽度 100%，放在 flex 行里会把搜索按钮挤出去。
@@ -430,18 +430,23 @@ onMounted(load)
 
 .memo-item {
   display: flex;
-  gap: 12px;
+  gap: var(--wb-space-3);
   align-items: baseline;
-  min-height: 44px;
+  min-height: 48px;
   padding: 9px 8px;
   cursor: pointer;
+  border-bottom: 1px solid var(--wb-hairline);
   border-radius: var(--wb-radius-sm);
-  transition: background-color 0.12s ease;
+  transition: background-color var(--wb-duration) var(--wb-ease);
+}
+
+.memo-item:last-child {
+  border-bottom: none;
 }
 
 .memo-item:hover,
 .memo-item:focus-visible {
-  background-color: var(--wb-surface-hover);
+  background-color: var(--wb-primary-soft);
 }
 
 .memo-main {
@@ -474,6 +479,7 @@ onMounted(load)
 .memo-time {
   flex-shrink: 0;
   font-size: var(--wb-text-xs);
+  font-variant-numeric: tabular-nums;
   color: var(--wb-text-faint);
 }
 
@@ -483,7 +489,7 @@ onMounted(load)
   flex-shrink: 0;
   gap: 2px;
   opacity: 0;
-  transition: opacity 0.12s ease;
+  transition: opacity var(--wb-duration) var(--wb-ease);
 }
 
 .memo-item:hover .memo-actions,
@@ -502,13 +508,13 @@ onMounted(load)
 .pager {
   display: flex;
   justify-content: flex-end;
-  padding-top: 16px;
-  margin-top: 8px;
-  border-top: 1px solid var(--wb-border);
+  padding-top: var(--wb-space-4);
+  margin-top: var(--wb-space-2);
+  border-top: 1px solid var(--wb-hairline);
 }
 
 .empty {
-  padding: 32px 0;
+  padding: var(--wb-space-6) 0;
   font-size: var(--wb-text-sm);
   color: var(--wb-text-muted);
   text-align: center;

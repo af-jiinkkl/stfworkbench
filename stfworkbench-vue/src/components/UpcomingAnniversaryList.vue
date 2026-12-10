@@ -62,11 +62,17 @@ function typeLabel(type: number): string {
   display: flex;
   gap: 10px;
   align-items: baseline;
+  min-height: 44px;
   padding: 10px 12px;
-  border-radius: var(--wb-radius);
+  border-bottom: 1px solid var(--wb-hairline);
+  border-radius: var(--wb-radius-sm);
 }
 
-/* 今天就用浅底整行托一下 —— 不改成彩色，这套风格里彩色只留给主操作 */
+.soon:last-child {
+  border-bottom: none;
+}
+
+/* 今天用蓝色 tint 托一下 —— 这是全站唯一的“提醒”色 */
 .soon.is-today {
   background-color: var(--wb-primary-soft);
 }
@@ -96,11 +102,20 @@ function typeLabel(type: number): string {
   white-space: nowrap;
 }
 
+/* 倒计时做成小胶囊，像 iOS 的角标；今天换成蓝底蓝字 */
 .soon-count {
   flex-shrink: 0;
-  font-size: var(--wb-text-base);
+  padding: 2px 8px;
+  font-size: var(--wb-text-sm);
   font-weight: 500;
   color: var(--wb-text-secondary);
+  background-color: var(--wb-fill);
+  border-radius: var(--wb-radius-pill);
+}
+
+.soon.is-today .soon-count {
+  color: var(--wb-primary-text);
+  background-color: color-mix(in srgb, var(--wb-primary) 18%, transparent);
 }
 
 /* ---------- 窄屏 ---------- */

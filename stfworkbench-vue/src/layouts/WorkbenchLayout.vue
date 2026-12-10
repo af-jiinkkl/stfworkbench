@@ -1,17 +1,21 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   Calendar,
   HomeFilled,
   Memo,
+  Monitor,
+  Moon,
   Notebook,
   Present,
   Reading,
+  Sunny,
   SwitchButton,
   Wallet,
 } from '@element-plus/icons-vue'
 import { useUserStore } from '@/store/user'
+import { readThemeMode, setThemeMode, type ThemeMode } from '@/utils/theme'
 
 /**
  * 工作台外壳：左侧固定导航 + 右侧内容区。
@@ -70,14 +74,49 @@ async function handleLogout(): Promise<void> {
   userStore.logout()
   await router.replace({ name: 'login' })
 }
+
+/**
+ * 外观三态。首帧已经由 index.html 的内联脚本按同一个 localStorage 键挂好类，
+ * 这里只负责之后的切换与图标状态。
+ *
+ * el-dropdown 的 command 类型是 string | number | object，这里自己收窄 ——
+ * 直接标注 ThemeMode 的话模板那边的类型对不上
+ */
+const themeMode = ref<ThemeMode>(readThemeMode())
+
+const themeIcon = computed(() => {
+  if (themeMode.value === 'light') {
+    return Sunny
+  }
+  if (themeMode.value === 'dark') {
+    return Moon
+  }
+  return Monitor
+})
+
+const themeLabel = computed(() => {
+  if (themeMode.value === 'light') {
+    return '浅色'
+  }
+  if (themeMode.value === 'dark') {
+    return '深色'
+  }
+  return '跟随系统'
+})
+
+function changeTheme(command: string | number | object): void {
+  const mode: ThemeMode = command === 'light' || command === 'dark' ? command : 'system'
+  themeMode.value = mode
+  setThemeMode(mode)
+}
 </script>
 
 <template>
   <div class="layout">
     <aside class="sidebar">
       <div class="brand">
-        <span class="brand-mark">S</span>
-        <span class="brand-name">stfworkbench</span>
+        <span class="wb-brand-mark">S</span>
+        <span class="wb-brand-name">stfworkbench</span>
       </div>
 
       <nav class="nav">
@@ -102,18 +141,53 @@ async function handleLogout(): Promise<void> {
           <span class="avatar">{{ avatarText }}</span>
           <span class="account-name">{{ accountLabel }}</span>
         </div>
-        <button
-          type="button"
-          class="logout"
-          title="退出"
-          aria-label="退出登录"
-          @click="handleLogout"
-        >
-          <el-icon class="logout-icon">
-            <SwitchButton />
-          </el-icon>
-          <span class="logout-text">退出</span>
-        </button>
+
+        <div class="footer-actions">
+          <!-- 三态而不是一个开关：用户可能想让工作台一直浅色，而不是"关掉深色" -->
+          <el-dropdown
+            trigger="click"
+            placement="top-start"
+            @command="changeTheme"
+          >
+            <button
+              type="button"
+              class="theme-toggle"
+              :title="`外观：${themeLabel}`"
+              :aria-label="`切换外观，当前${themeLabel}`"
+            >
+              <el-icon>
+                <component :is="themeIcon" />
+              </el-icon>
+            </button>
+
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="system">
+                  跟随系统<template v-if="themeMode === 'system'"> · 当前</template>
+                </el-dropdown-item>
+                <el-dropdown-item command="light">
+                  浅色<template v-if="themeMode === 'light'"> · 当前</template>
+                </el-dropdown-item>
+                <el-dropdown-item command="dark">
+                  深色<template v-if="themeMode === 'dark'"> · 当前</template>
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+
+          <button
+            type="button"
+            class="logout"
+            title="退出"
+            aria-label="退出登录"
+            @click="handleLogout"
+          >
+            <el-icon class="logout-icon">
+              <SwitchButton />
+            </el-icon>
+            <span class="logout-text">退出</span>
+          </button>
+        </div>
       </div>
     </aside>
 
@@ -135,34 +209,21 @@ async function handleLogout(): Promise<void> {
   flex-direction: column;
   flex-shrink: 0;
   width: var(--wb-sidebar-width);
-  background-color: var(--wb-surface);
+  /* 玻璃外壳：整站只有侧栏、页头、弹窗、浮层做 blur */
+  background-color: var(--wb-glass);
   border-right: 1px solid var(--wb-border);
+  -webkit-backdrop-filter: var(--wb-blur);
+  backdrop-filter: var(--wb-blur);
 }
 
 .brand {
   display: flex;
-  gap: 10px;
+  gap: var(--wb-space-3);
   align-items: center;
-  padding: 24px 20px 22px;
+  padding: var(--wb-space-7) var(--wb-space-6) var(--wb-space-7);
 }
 
-.brand-mark {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  font-size: var(--wb-text-sm);
-  font-weight: 600;
-  color: #fff;
-  background-color: var(--wb-primary);
-  border-radius: var(--wb-radius-sm);
-}
-
-.brand-name {
-  font-size: var(--wb-text-lg);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
+/* 品牌标的样式在 styles/index.css 的 .wb-brand-mark（登录页共用一份） */
 
 .nav {
   flex: 1;
@@ -174,17 +235,19 @@ async function handleLogout(): Promise<void> {
   display: flex;
   gap: 12px;
   align-items: center;
+  min-height: 44px;
   padding: 10px 12px;
   font-size: var(--wb-text-base);
   color: var(--wb-text-secondary);
   border-radius: var(--wb-radius);
-  transition: background-color 0.12s ease, color 0.12s ease;
+  transition: background-color var(--wb-duration) var(--wb-ease),
+    color var(--wb-duration) var(--wb-ease);
 }
 
 /* 图标**故意**不走字号阶：图标要比相邻文字大一两像素才显得平衡，
    跟正文同号会看着发虚。所以这里是个独立的数值，不是漏改。 */
 .nav-icon {
-  font-size: 18px;
+  font-size: 19px;
   color: var(--wb-text-muted);
 }
 
@@ -193,15 +256,15 @@ a.nav-item:hover {
   background-color: var(--wb-surface-hover);
 }
 
-/* 当前页：浅灰底 + 深色文字 + 图标同色，不用彩色高亮 */
+/* 当前页：蓝色 tint 胶囊，图标与文字同为蓝色（iOS 侧栏的选中态） */
 .nav-item.is-active {
   font-weight: 500;
-  color: var(--wb-text);
+  color: var(--wb-primary-text);
   background-color: var(--wb-primary-soft);
 }
 
 .nav-item.is-active .nav-icon {
-  color: var(--wb-text);
+  color: var(--wb-primary-text);
 }
 
 /* 规划中的模块曾经在这里，样式是 .nav-item.is-disabled（不可点、不响应悬停）。
@@ -212,18 +275,51 @@ a.nav-item:hover {
 /* ---------- 侧边栏底部 ---------- */
 .sidebar-footer {
   display: flex;
-  gap: 8px;
+  gap: var(--wb-space-3);
   align-items: center;
   justify-content: space-between;
-  padding: 16px 18px;
-  border-top: 1px solid var(--wb-border);
+  padding: var(--wb-space-5) 18px;
+  border-top: 1px solid var(--wb-hairline);
 }
 
 .account {
   display: flex;
-  gap: 10px;
+  gap: var(--wb-space-3);
   align-items: center;
   min-width: 0;
+}
+
+.footer-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--wb-space-1);
+  align-items: center;
+}
+
+/* 外观按钮：和退出同一套低调处理，平时只是一个图标 */
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font-family: inherit;
+  color: var(--wb-text-muted);
+  cursor: pointer;
+  background: none;
+  border: none;
+  border-radius: var(--wb-radius-sm);
+  transition: color var(--wb-duration) var(--wb-ease),
+    background-color var(--wb-duration) var(--wb-ease);
+}
+
+.theme-toggle:hover {
+  color: var(--wb-text);
+  background-color: var(--wb-surface-hover);
+}
+
+.theme-toggle .el-icon {
+  font-size: 18px;
 }
 
 .avatar {
@@ -233,7 +329,8 @@ a.nav-item:hover {
   width: 32px;
   height: 32px;
   font-size: var(--wb-text-sm);
-  color: var(--wb-text-secondary);
+  font-weight: 500;
+  color: var(--wb-primary-text);
   background-color: var(--wb-primary-soft);
   border-radius: 50%;
 }
@@ -256,7 +353,8 @@ a.nav-item:hover {
   background: none;
   border: none;
   border-radius: var(--wb-radius-sm);
-  transition: color 0.12s ease, background-color 0.12s ease;
+  transition: color var(--wb-duration) var(--wb-ease),
+    background-color var(--wb-duration) var(--wb-ease);
 }
 
 .logout:hover {
@@ -275,6 +373,7 @@ a.nav-item:hover {
   flex: 1;
   min-width: 0; /* 不加的话内部超宽内容会把 flex 容器撑破 */
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 /* ============================================================
@@ -299,7 +398,7 @@ a.nav-item:hover {
     padding: 22px 0 18px;
   }
 
-  .brand-name {
+  .wb-brand-name {
     display: none;
   }
 
@@ -310,7 +409,7 @@ a.nav-item:hover {
   /* 图标栏里图标是唯一的表意元素：居中、给足触摸目标（≥40px） */
   .nav-item {
     justify-content: center;
-    min-height: 40px;
+    min-height: 44px;
     padding: 10px 0;
   }
 
@@ -324,7 +423,7 @@ a.nav-item:hover {
     font-size: 20px;
   }
 
-  /* 底部改竖排：头像在上、退出在下 */
+  /* 底部改竖排：头像、外观、退出依次往下。56px 的栏宽放不下并排的两个按钮 */
   .sidebar-footer {
     flex-direction: column;
     gap: 8px;
@@ -333,6 +432,16 @@ a.nav-item:hover {
 
   .account {
     justify-content: center;
+  }
+
+  .footer-actions {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .theme-toggle {
+    width: 40px;
+    height: 40px;
   }
 
   .account-name {
@@ -344,7 +453,7 @@ a.nav-item:hover {
     align-items: center;
     justify-content: center;
     width: 40px;
-    height: 32px;
+    height: 40px;
     padding: 0;
   }
 
