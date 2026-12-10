@@ -804,7 +804,10 @@ onMounted(refreshAll)
 /* ---------- 图表 ---------- */
 .charts {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* minmax(0, 1fr) 的 0 不能省：ECharts 的 canvas 带一个写死的像素宽度，
+     网格项的 min-width: auto 会把它当成 min-content，于是把整列撑回旧宽度 ——
+     从桌面把窗口拖窄时图不会跟着缩，还会横向溢出 */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--wb-space-4);
   margin-bottom: var(--wb-space-4);
 }
@@ -812,11 +815,12 @@ onMounted(refreshAll)
 /* 窄屏下并排会把两张图都压得没法看，不如上下叠着 */
 @media (max-width: 900px) {
   .charts {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 .chart-card {
+  min-width: 0;
   padding: var(--wb-space-5) var(--wb-space-5) var(--wb-space-3);
 }
 

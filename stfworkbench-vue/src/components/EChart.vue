@@ -187,9 +187,14 @@ function applyOption(): void {
 }
 
 /**
- * 系统深浅色一变就重设一次。主题是在 setOption 时读的，不是 init 时，
+ * 主题一变就重设一次。主题是在 setOption 时读的，不是 init 时，
  * 所以不必销毁重建实例（那会闪一下）。
- * 用 rAF 等一帧：index.html 的监听器先把 .dark 挂上，这边再读变量才读得到新值。
+ * 用 rAF 等一帧：挂 `.dark` 的代码先把类改完，这边再读变量才读得到新值。
+ *
+ * 两个来源：
+ * - 系统深浅色变化 → matchMedia 的 change
+ * - 侧栏里手动选浅色/深色 → `wb-theme-change`（见 utils/theme.ts）。
+ *   手动切换不会触发 matchMedia，漏掉这一条的话界面变了、图还停在旧色板。
  */
 let scheme: MediaQueryList | undefined
 
@@ -213,6 +218,7 @@ onMounted(() => {
 
   scheme = window.matchMedia('(prefers-color-scheme: dark)')
   scheme.addEventListener('change', onSchemeChange)
+  window.addEventListener('wb-theme-change', onSchemeChange)
 })
 
 watch(
@@ -228,6 +234,7 @@ watch(
 onBeforeUnmount(() => {
   scheme?.removeEventListener('change', onSchemeChange)
   scheme = undefined
+  window.removeEventListener('wb-theme-change', onSchemeChange)
   // 先 disconnect 再 dispose：反过来的话，dispose 触发的尺寸变化
   // 仍会回调进来，此时 chart 已经是一具空壳，resize 会抛错
   observer?.disconnect()

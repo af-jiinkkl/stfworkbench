@@ -1,17 +1,21 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   Calendar,
   HomeFilled,
   Memo,
+  Monitor,
+  Moon,
   Notebook,
   Present,
   Reading,
+  Sunny,
   SwitchButton,
   Wallet,
 } from '@element-plus/icons-vue'
 import { useUserStore } from '@/store/user'
+import { readThemeMode, setThemeMode, type ThemeMode } from '@/utils/theme'
 
 /**
  * 工作台外壳：左侧固定导航 + 右侧内容区。
@@ -70,6 +74,41 @@ async function handleLogout(): Promise<void> {
   userStore.logout()
   await router.replace({ name: 'login' })
 }
+
+/**
+ * 外观三态。首帧已经由 index.html 的内联脚本按同一个 localStorage 键挂好类，
+ * 这里只负责之后的切换与图标状态。
+ *
+ * el-dropdown 的 command 类型是 string | number | object，这里自己收窄 ——
+ * 直接标注 ThemeMode 的话模板那边的类型对不上
+ */
+const themeMode = ref<ThemeMode>(readThemeMode())
+
+const themeIcon = computed(() => {
+  if (themeMode.value === 'light') {
+    return Sunny
+  }
+  if (themeMode.value === 'dark') {
+    return Moon
+  }
+  return Monitor
+})
+
+const themeLabel = computed(() => {
+  if (themeMode.value === 'light') {
+    return '浅色'
+  }
+  if (themeMode.value === 'dark') {
+    return '深色'
+  }
+  return '跟随系统'
+})
+
+function changeTheme(command: string | number | object): void {
+  const mode: ThemeMode = command === 'light' || command === 'dark' ? command : 'system'
+  themeMode.value = mode
+  setThemeMode(mode)
+}
 </script>
 
 <template>
@@ -102,18 +141,53 @@ async function handleLogout(): Promise<void> {
           <span class="avatar">{{ avatarText }}</span>
           <span class="account-name">{{ accountLabel }}</span>
         </div>
-        <button
-          type="button"
-          class="logout"
-          title="退出"
-          aria-label="退出登录"
-          @click="handleLogout"
-        >
-          <el-icon class="logout-icon">
-            <SwitchButton />
-          </el-icon>
-          <span class="logout-text">退出</span>
-        </button>
+
+        <div class="footer-actions">
+          <!-- 三态而不是一个开关：用户可能想让工作台一直浅色，而不是"关掉深色" -->
+          <el-dropdown
+            trigger="click"
+            placement="top-start"
+            @command="changeTheme"
+          >
+            <button
+              type="button"
+              class="theme-toggle"
+              :title="`外观：${themeLabel}`"
+              :aria-label="`切换外观，当前${themeLabel}`"
+            >
+              <el-icon>
+                <component :is="themeIcon" />
+              </el-icon>
+            </button>
+
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="system">
+                  跟随系统<template v-if="themeMode === 'system'"> · 当前</template>
+                </el-dropdown-item>
+                <el-dropdown-item command="light">
+                  浅色<template v-if="themeMode === 'light'"> · 当前</template>
+                </el-dropdown-item>
+                <el-dropdown-item command="dark">
+                  深色<template v-if="themeMode === 'dark'"> · 当前</template>
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+
+          <button
+            type="button"
+            class="logout"
+            title="退出"
+            aria-label="退出登录"
+            @click="handleLogout"
+          >
+            <el-icon class="logout-icon">
+              <SwitchButton />
+            </el-icon>
+            <span class="logout-text">退出</span>
+          </button>
+        </div>
       </div>
     </aside>
 
@@ -213,6 +287,39 @@ a.nav-item:hover {
   gap: var(--wb-space-3);
   align-items: center;
   min-width: 0;
+}
+
+.footer-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--wb-space-1);
+  align-items: center;
+}
+
+/* 外观按钮：和退出同一套低调处理，平时只是一个图标 */
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font-family: inherit;
+  color: var(--wb-text-muted);
+  cursor: pointer;
+  background: none;
+  border: none;
+  border-radius: var(--wb-radius-sm);
+  transition: color var(--wb-duration) var(--wb-ease),
+    background-color var(--wb-duration) var(--wb-ease);
+}
+
+.theme-toggle:hover {
+  color: var(--wb-text);
+  background-color: var(--wb-surface-hover);
+}
+
+.theme-toggle .el-icon {
+  font-size: 18px;
 }
 
 .avatar {
@@ -316,7 +423,7 @@ a.nav-item:hover {
     font-size: 20px;
   }
 
-  /* 底部改竖排：头像在上、退出在下 */
+  /* 底部改竖排：头像、外观、退出依次往下。56px 的栏宽放不下并排的两个按钮 */
   .sidebar-footer {
     flex-direction: column;
     gap: 8px;
@@ -325,6 +432,16 @@ a.nav-item:hover {
 
   .account {
     justify-content: center;
+  }
+
+  .footer-actions {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .theme-toggle {
+    width: 40px;
+    height: 40px;
   }
 
   .account-name {

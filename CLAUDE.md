@@ -21,8 +21,9 @@
 **窄屏这一块只动了前端**，后端一行没改（链子里 course / news 两支动过后端，
 那是模块本身，与窄屏无关）。
 
-视觉在之后按 **iOS 26「液态玻璃」** 重做：系统蓝 `#007AFF`、跟随系统深浅色、
-玻璃只给外壳（侧栏 / 页头 / 弹窗 / 浮层），内容卡片用半透明常规材质。
+视觉在之后按 **iOS 26「液态玻璃」** 重做：系统蓝 `#007AFF`、默认跟随系统深浅色
+（侧栏可手动切「跟随系统 / 浅色 / 深色」三态）、玻璃只给外壳
+（侧栏 / 页头 / 弹窗 / 浮层），内容卡片用半透明常规材质。
 仍然**只动前端**，路由、数据流、接口一个没变。材质边界、字阶与深色约定见「前端」一节。
 
 合并进度：**链子六支已全部合回 `main`（`333183a`，PR #2）**，到此收口。
@@ -444,12 +445,19 @@
   再在 `index.css` 里给 `.el-button` / `.el-input__wrapper` / `.el-select__wrapper`
   显式写 `min-height / height`，三者才对得上；大号是 44px（登录 / 注册）。
   只改变量的话，同一行会出现三种高度，看着像 bug
-- **深色模式跟随系统，不做手动开关**。`index.html` head 里的内联脚本按
-  `prefers-color-scheme` 给 `<html>` 挂 `.dark`，**必须在首帧前执行**，否则会先闪一下白。
+- **外观是三态：`system` / `light` / `dark`，默认跟随系统**（`src/utils/theme.ts`，
+  侧栏底部的太阳/月亮按钮）。存 `localStorage['wb-theme']`；**`index.html` head 里的
+  内联脚本和 theme.ts 必须用同一个键**。那个脚本要在**首帧前**按"已存偏好优先、否则
+  系统值"挂 `.dark`，否则会先闪一下白；它每次变化都重读存储，所以手动选了浅色之后，
+  系统再切深色也不会把它翻回去。
   `main.ts` 的引入顺序是硬约束：EP 基础 CSS → `element-plus/theme-chalk/dark/css-vars.css`
   → `@/styles/index.css`。EP 的深色变量挂在 `html.dark`（0,1,1）上，只写 `:root`
   （0,1,0）会被整份压回去 —— 所以 `index.css` 里那层 EP 变量重映射的选择器是
   **`:root, html.dark`**，表格变量也声明在那里而不是 `.el-table` 上，同一个理由
+- **手动切主题不会触发 `matchMedia` 的 change**，所以 `setThemeMode` 会额外派发
+  `wb-theme-change`；`EChart.vue` 同时监听这两个来源并重新 `setOption`
+  （只读 CSS 变量、不销毁实例）。新加任何"在初始化时读主题"的组件，
+  都要照这个模式接一份，否则症状是"界面切了、它没切"
 - **玻璃只给外壳**：侧栏、桌面端的 `.wb-page-header`、dialog、message-box、
   popper / dropdown、message 用 `--wb-glass*` + `backdrop-filter`。
   `.wb-card` 是半透明常规材质，**故意不加 `backdrop-filter`** —— 卡片数量多、
