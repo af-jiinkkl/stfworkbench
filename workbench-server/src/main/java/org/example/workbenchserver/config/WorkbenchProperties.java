@@ -97,6 +97,20 @@ public class WorkbenchProperties {
 		/** 抓取周期。每小时第 7 分钟 —— 挑非整点，避开对方可能的高峰时段 */
 		private String fetchCron = "0 7 * * * *";
 
+		/**
+		 * 启动完成后是否补抓一次。
+		 *
+		 * <p>默认开：后端重启后不必等到下一个整点后的第 7 分钟，启动即有一份当天的新闻。
+		 * 代价是每次启动多一次第三方请求 —— 因此只在**当天还没有抓过**时才有实际收益，
+		 * 当日去重保证不会写重复行，但配额确实会多消耗一次。
+		 *
+		 * <p>测试里必须关掉（{@code src/test/resources/application.properties}）：
+		 * {@code @SpringBootTest} 同样会发布 {@code ApplicationReadyEvent}，
+		 * 而跑测试的机器上通常配着 {@code JUHE_NEWS_KEY}，
+		 * 不关就会在单元测试里真的去调付费接口。
+		 */
+		private boolean fetchOnStartup = true;
+
 		public String getAppkey() {
 			return appkey;
 		}
@@ -111,6 +125,14 @@ public class WorkbenchProperties {
 
 		public void setFetchCron(String fetchCron) {
 			this.fetchCron = fetchCron;
+		}
+
+		public boolean isFetchOnStartup() {
+			return fetchOnStartup;
+		}
+
+		public void setFetchOnStartup(boolean fetchOnStartup) {
+			this.fetchOnStartup = fetchOnStartup;
 		}
 
 	}

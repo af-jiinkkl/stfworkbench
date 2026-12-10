@@ -4,6 +4,8 @@ import org.example.workbenchserver.config.WorkbenchProperties;
 import org.example.workbenchserver.service.NewsService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -48,6 +50,28 @@ public class NewsFetchJob {
 	 *
 	 * <p>挑了非整点：整点是各类服务的高峰，对方接口在整点附近更容易超时。
 	 */
+	/**
+	 * 启动完成后补抓一次，复用上面的 {@link #fetch()}：appkey 缺失时的跳过、
+	 * 失败时只记一条 warn 的约定都和定时那一轮完全一致。
+	 *
+	 * <p>用 {@code ApplicationReadyEvent} 而不是 {@code CommandLineRunner} 或
+	 * {@code @PostConstruct}：前者发生在 **Web 服务器已经就绪之后**，
+	 * 抓取最多占用 5 秒连接 + 10 秒读取，这段时间里请求照常能进来；
+	 * 后两者会把这段时间加在"服务没起来"的时间里。
+	 *
+	 * <p>默认开启，测试环境通过 {@code workbench.news.fetch-on-startup=false} 关闭 ——
+	 * 理由见 {@code WorkbenchProperties.News#fetchOnStartup}。
+	 */
+	@EventListener(ApplicationReadyEvent.class)
+	public void fetchOnStartup() {
+		if (!properties.getNews().isFetchOnStartup()) {
+			log.debug("workbench.news.fetch-on-startup=false，跳过启动时的新闻抓取");
+			return;
+		}
+		log.debug("应用已就绪，补抓一次新闻");
+		fetch();
+	}
+
 	@Scheduled(cron = "${workbench.news.fetch-cron:0 7 * * * *}")
 	public void fetch() {
 		if (properties.getNews().getAppkey().isBlank()) {
